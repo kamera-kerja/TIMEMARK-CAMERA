@@ -4,11 +4,12 @@ Kamera Dokumentasi Kerja.
 
 Aplikasi web untuk memotret pekerjaan dengan watermark jam, tanggal, lokasi, dan titik GPS.
 
-- Jam memakai WITA (Makassar) dan dicocokkan ke jam server saat online. Bisa diganti ke WIB atau WIT.
+- Jam memakai WITA (Makassar) dan dicocokkan ke jam server saat online.
 - Saat offline, jam memakai jam HP dan fotonya diberi keterangan.
 - Kamera langsung menyala saat aplikasi dibuka. Tidak ada pilihan dari galeri.
 - Watermark dicetak saat menjepret dan tidak bisa diubah setelahnya.
-- Label watermark tersedia dalam Bahasa Indonesia atau Indonesia + 中文.
+- Label watermark dua bahasa, Indonesia dan 中文.
+- Data operator bisa disinkronkan lewat link aktivasi dari dispatch.
 - Foto disimpan di perangkat pengguna dan tidak dikirim ke server.
 - Bisa dipasang ke layar utama dan dibuka saat offline.
 
