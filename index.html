@@ -26,7 +26,7 @@ h1,h2{margin:0;font-weight:700;line-height:1.1}h2{font-size:22px}
 .top{display:flex;flex-wrap:wrap;gap:0 16px;justify-content:space-between;align-items:baseline;padding:10px 16px}
 .top h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #clock{font-weight:700;font-size:20px;color:var(--vis);font-variant-numeric:tabular-nums}
-#gpsS,#jobS{font-size:14px;color:var(--dim)}
+#gpsS{font-size:14px;color:var(--dim)}
 #stage{position:relative;background:#000;overflow:hidden}
 #stage video,#stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 #flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
@@ -48,7 +48,7 @@ h1,h2{margin:0;font-weight:700;line-height:1.1}h2{font-size:22px}
 </head>
 <body>
 <div id="app">
-  <header class="top"><h1>Kamera Dokumentasi Kerja</h1><span id="clock"></span><span id="jobS"></span><span id="gpsS"></span></header>
+  <header class="top"><h1>Kamera Dokumentasi Kerja</h1><span id="clock"></span><span id="gpsS"></span></header>
   <main id="stage">
     <video id="vid" playsinline muted autoplay></video>
     <canvas id="wm" aria-hidden="true"></canvas>
@@ -56,6 +56,7 @@ h1,h2{margin:0;font-weight:700;line-height:1.1}h2{font-size:22px}
     <button id="arah" aria-label="Putar arah watermark"><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 5h4"/></svg></button>
     <div id="gate"><p id="gateT">Menyalakan kamera…</p><button class="go" id="start" hidden>Nyalakan kamera</button></div>
     <div id="toast" role="status" hidden></div>
+    <button class="go" id="album" hidden>Simpan ke Album</button>
   </main>
   <nav class="bar" aria-label="Kontrol kamera">
     <button class="b" id="bHist"><i id="noTh"></i><img id="th" alt="" hidden>Foto</button>
@@ -83,19 +84,16 @@ label{display:block;font-weight:600;font-size:15px;margin-bottom:4px}
 #big{display:block;max-width:100%;max-height:66vh;margin:auto;border-radius:8px}
 .act{display:flex;flex-wrap:wrap;gap:10px}.act button{flex:1 1 120px}
 #del{color:var(--red)}
-#syncBox{display:grid;gap:8px}#syncBox[hidden]{display:none}
-.bd input[readonly]{background:var(--soft);border-color:transparent}
 #logos{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0}
 #logos div{background:#fff;border-radius:10px;padding:8px;display:grid;gap:6px;justify-items:center}#logos img{height:44px;max-width:110px;object-fit:contain}#logos button{min-height:44px;padding:4px 12px;font-size:14px}
 summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}summary::before{content:"+";width:1.4em}details[open] summary::before{content:"–"}
+#album{position:absolute;left:0;right:0;bottom:16px;margin:auto;width:min(280px,80%);min-height:56px;font-size:18px;box-shadow:0 4px 18px rgba(0,0,0,.5)}
+#grid button.baru span::after{content:"Belum disimpan";display:block;color:var(--vis)}
 #arah{position:absolute;top:12px;right:12px;width:48px;padding:10px;background:rgba(18,20,21,.7)}#arah svg{display:block;width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;transition:transform .2s}
 </style>
 <dialog id="dSet" aria-labelledby="hSet"><div class="hd"><h2 id="hSet">Setting watermark</h2><button class="go" data-close>Selesai</button></div>
 <form class="bd" id="f" autocomplete="off">
-  <div id="papan" hidden><label for="src">Sumber data</label><select id="src"><option value="papan">Papan Dispatch, otomatis</option><option value="manual">Isi manual</option></select></div>
-  <div><label for="who">Nama operator</label><input id="who" maxlength="50" placeholder="Ketik nama operator"></div>
-  <div id="nikBox" hidden><label for="nik">4 digit terakhir NIK</label><input id="nik" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="Tidak ikut tercetak di foto"></div>
-  <div id="syncBox" hidden><p id="syncS" role="status"></p><button type="button" id="syncB">Sinkronkan sekarang</button></div>
+  <div><label for="who">Nama operator</label><input id="who" maxlength="50" placeholder="Nama lengkap"></div>
   <div><label for="job">Pekerjaan</label><input id="job" maxlength="120" placeholder="Muat coil"></div>
   <div><label for="loc">Lokasi</label><input id="loc" maxlength="120" placeholder="Nama lokasi"><div class="chips" id="locs"></div></div>
   <div><label for="unit">No. unit</label><input id="unit" maxlength="40"></div>
@@ -106,18 +104,17 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:p
     <div><label for="style">Gaya</label><select id="style"><option value="panel">Panel kiri</option><option value="strip">Pita bawah</option></select></div>
   </div>
   <div><label for="shift">Shift</label><select id="shift"><option value="off">Tidak ditampilkan</option><option value="auto">Otomatis, 06.00–18.00 dan 18.00–06.00</option></select></div>
-  <div id="autoBox"><label for="auto">Simpan ke HP setiap jepret</label><select id="auto"><option value="on">Ya, otomatis</option><option value="off">Tidak, simpan manual</option></select></div>
-  <div id="aktBox" hidden><label for="akt">Hubungkan ke Papan Dispatch</label><p>Tempel link aktivasi dari dispatch di sini.</p><input id="akt" maxlength="300" placeholder="Link aktivasi"></div>
+  <div id="autoBox"><label for="auto">Simpan setiap jepret</label><select id="auto"><option value="on">Ya, langsung setelah jepret</option><option value="off">Tidak, simpan sekaligus nanti</option></select></div>
   <details><summary>Izin kamera selalu ditanya ulang?</summary><p><b>iPhone:</b> buka Pengaturan, Aplikasi, Safari, lalu ubah Kamera dan Lokasi menjadi Izinkan. <b>Android:</b> saat ditanya, pilih "Izinkan saat menggunakan situs", bukan "Hanya kali ini".</p></details>
   <p>Isian ini berlaku untuk foto berikutnya. Foto yang sudah dijepret tidak bisa diubah.</p>
 </form></dialog>
 <dialog id="dHist" aria-labelledby="hHist"><div class="hd"><h2 id="hHist">Foto terakhir</h2><button data-close>Tutup</button></div>
-<div class="bd"><p id="empty">Belum ada foto.</p><div id="grid"></div><p>Hanya 30 foto terakhir yang tersimpan di aplikasi ini. Foto tidak dikirim ke server mana pun.</p></div></dialog>
+<div class="bd"><button class="go" id="all" hidden></button><p id="allS" role="status" hidden></p><p id="empty">Belum ada foto.</p><div id="grid"></div><p>Hanya 30 foto terakhir yang tersimpan di aplikasi ini. Foto tidak dikirim ke server mana pun.</p></div></dialog>
 <dialog id="dView" aria-labelledby="hView"><div class="hd"><h2 id="hView">Foto</h2><button data-close>Tutup</button></div>
 <div class="bd"><img id="big" alt="Foto dengan watermark"><p id="vMsg" role="status"></p><div class="act"><button class="go" id="save">Simpan ke HP</button><button id="share" hidden>Bagikan</button><button id="del">Hapus</button></div></div></dialog>
 <script>
 {
-const $=i=>document.getElementById(i), F=['job','loc','unit','who','note','shift','style','gpsMode','auto','src'], KEY='fotokerja.v1', MAX=2560;
+const $=i=>document.getElementById(i), F=['job','loc','unit','who','note','shift','style','gpsMode','auto'], KEY='fotokerja.v1', MAX=2560;
 const FONT='Barlow,system-ui,"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif';
 const LBL={job:['Pekerjaan','作业'],loc:['Lokasi','地点'],gps:['GPS','坐标'],unit:['Unit','车号'],shift:['Shift','班次'],who:['Operator','操作员'],note:['Catatan','备注']};
 const vid=$('vid'), wm=$('wm'), g=wm.getContext('2d'), IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -162,14 +159,14 @@ async function gpsNow(){
 // ---------- setting ----------
 let saved={}, locs=[];
 try{saved=JSON.parse(localStorage.getItem(KEY))||{};locs=JSON.parse(localStorage.getItem('fotokerja.lokasi'))||[]}catch{}
-const def={shift:'off',style:'panel',src:'papan',gpsMode:'on',auto:IOS?'off':'on'};
+const def={shift:'off',style:'panel',gpsMode:'on',auto:'on'};
 F.forEach(k=>$(k).value=saved[k]??def[k]??'');
 $('autoBox').hidden=!solo;if(!canGps)$('gpsMode').disabled=true;
 function chips(){$('locs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.textContent===$('loc').value))}
 function drawLocs(){$('locs').replaceChildren(...locs.map(l=>{const b=document.createElement('button');b.type='button';b.textContent=l;return b}));chips()}
 function rememberLoc(l){if(!l||locs[0]===l)return;locs=[l,...locs.filter(x=>x!==l)].slice(0,8);try{localStorage.setItem('fotokerja.lokasi',JSON.stringify(locs))}catch{}drawLocs()}
 drawLocs();
-function changed(){chips();gpsRun();srcUi();try{localStorage.setItem(KEY,JSON.stringify(vals()))}catch{}}
+function changed(){chips();gpsRun();try{localStorage.setItem(KEY,JSON.stringify(vals()))}catch{}}
 $('locs').onclick=e=>{if(e.target.tagName==='BUTTON'){$('loc').value=e.target.textContent;changed()}};
 $('f').addEventListener('input',changed);
 $('f').onsubmit=e=>{e.preventDefault();$('dSet').close()};
@@ -294,54 +291,14 @@ document.addEventListener('visibilitychange',()=>{
   // Penghitung waktu bisa berhenti saat HP terkunci, jadi jam dicocokkan ulang ketika kembali.
   // Kamera ditahan 2 menit supaya izin tidak diminta ulang saat pindah aplikasi sebentar.
   if(document.hidden){anchor=null;clearTimeout(tidur);if(stream)tidur=setTimeout(()=>{stop();wasOn=true},12e4)}
-  else{clearTimeout(tidur);sync();ambil();const l=stream&&stream.getVideoTracks()[0].readyState==='live';if(wasOn||(stream&&!l)){wasOn=false;start()}else if(l)vid.play().catch(()=>{})}
+  else{clearTimeout(tidur);sync();const l=stream&&stream.getVideoTracks()[0].readyState==='live';if(wasOn||(stream&&!l)){wasOn=false;start()}else if(l)vid.play().catch(()=>{})}
 });
 let wasOn=false, tidur;
 addEventListener('pagehide',stop);
 if(solo)start();
 else{gate('Kamera siap dinyalakan.','Nyalakan kamera');navigator.permissions?.query({name:'camera'}).then(s=>s.state==='granted'&&start()).catch(()=>{})}
 
-// ---------- Papan Dispatch ----------
-let nik='';try{nik=localStorage.getItem('fotokerja.nik')||''}catch{}$('nik').value=nik;
-let akt=null, jobAt=0, jobMsg='', seqJ=0, tWho, salah=false;
-try{akt=JSON.parse(localStorage.getItem('fotokerja.papan'))}catch{}
-function aktif(tx){
-  const m=/aktif\.([A-Za-z0-9]{16,})\.([\w-]{20,})/.exec(tx||'');if(!m)return false;
-  akt={kode:m[1],id:m[2]};try{localStorage.setItem('fotokerja.papan',JSON.stringify(akt))}catch{}
-  return true;
-}
-async function tanya(b){
-  const ac=new AbortController(),to=setTimeout(()=>ac.abort(),2e4);
-  try{const x=await fetch(`https://script.google.com/macros/s/${akt.id}/exec`,{method:'POST',body:JSON.stringify({fn:'foto',kode:akt.kode,...b}),signal:ac.signal});return await x.json()}finally{clearTimeout(to)}
-}
-const pakai=()=>solo&&!!akt&&$('src').value==='papan';
-function srcUi(){
-  $('papan').hidden=!(solo&&akt);$('syncBox').hidden=$('nikBox').hidden=!pakai();$('aktBox').hidden=!solo||!!akt;$('locs').hidden=pakai();
-  ['job','loc','unit'].forEach(k=>$(k).readOnly=pakai());
-  $('syncS').textContent=jobMsg||'Isi nama lengkap dan 4 digit terakhir NIK, lalu pekerjaan, lokasi dan unit terisi sendiri.';
-}
-const isi=j=>{$('job').value=j?.kerja||'';$('loc').value=j?.lokasi||'';$('unit').value=j?.unit||''};
-async function ambil(){
-  if(!pakai()||!$('who').value.trim()||!/^\d{4}$/.test(nik)||salah)return;
-  const my=++seqJ,opr=$('who').value.trim();jobMsg='Mengambil data dari Papan…';srcUi();
-  try{
-    const r=await tanya({opr,nik});if(my!==seqJ||!pakai())return;
-    if(r.ok){isi(r.job);jobAt=performance.now();
-      jobMsg=r.job?`Tersinkron ${hm(zd(at(performance.now()),'wita'))} WITA, job mulai ${r.job.mulai.slice(11)}.`+(r.dup?' Ada lebih dari satu operator dengan nama ini, cek nomor unitnya.':''):'Operator ini belum punya job aktif di Papan. Pilih Isi manual kalau perlu.'}
-    else{isi(null);jobAt=0;salah=r.err==='cocok'||r.err==='kunci';jobMsg={kode:'Kode aktivasi sudah tidak berlaku. Minta link baru ke dispatch.',cocok:'Nama dan NIK tidak cocok dengan data Papan. Cek ejaan nama lengkapnya.',kunci:'Terlalu banyak percobaan yang salah. Coba lagi 1 jam lagi.'}[r.err]||'Papan sedang bermasalah. Coba lagi.';if(r.err==='kode'){akt=null;say(jobMsg);try{localStorage.removeItem('fotokerja.papan')}catch{}}}
-  }catch{if(my!==seqJ)return;jobMsg='Papan tidak bisa dihubungi. '+(jobAt?'Memakai data terakhir.':'Cek internet lalu coba lagi.')}
-  changed();
-}
-// Percobaan yang ditolak tidak diulang otomatis, supaya nama operator tidak ikut terkunci.
-function identitas(){if(!pakai())return;nik=$('nik').value.replace(/\D/g,'');try{localStorage.setItem('fotokerja.nik',nik)}catch{}
-  seqJ++;salah=false;isi(null);jobAt=0;jobMsg='';changed();clearTimeout(tWho);tWho=setTimeout(ambil,1800)}
-$('who').addEventListener('input',identitas);$('nik').addEventListener('input',identitas);
-$('src').addEventListener('change',()=>{jobAt=0;jobMsg='';changed();ambil()});
-$('syncB').onclick=()=>{clearTimeout(tWho);salah=false;ambil()};
-$('akt').addEventListener('input',()=>{if(aktif($('akt').value)){$('akt').value='';say('Terhubung ke Papan Dispatch.');srcUi();ambil()}});
-if(solo){if(aktif(location.hash)){history.replaceState(null,'',location.pathname);say('Link aktivasi tersimpan. Isi nama operator di Setting.')}ambil();setInterval(()=>!document.hidden&&ambil(),18e4)}
-addEventListener('hashchange',()=>{if(solo&&aktif(location.hash)){history.replaceState(null,'',location.pathname);srcUi();ambil()}});
-srcUi();
+['papan','nik'].forEach(k=>{try{localStorage.removeItem('fotokerja.'+k)}catch{}});
 
 // ---------- logo tambahan ----------
 function gambarLogo(d){logos=d.map(u=>{const i=new Image();i.src=u;return i});
@@ -355,7 +312,6 @@ $('logoF').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)
 function tick(){
   const n=at(performance.now()),k=TETAP.tz;
   $('clock').textContent=hms(zd(n,k))+' '+tz(k)[1]+(anchor?'':' (jam HP)');
-  $('jobS').textContent=!pakai()?'':!$('who').value||nik.length<4?'Isi nama dan NIK di Setting':!jobAt?'Papan belum sinkron':performance.now()-jobAt>18e5?'Data Papan sudah lama':$('unit').value||'Belum ada job';
   $('gpsS').textContent=!canGps?'':!gpsWant()?'GPS mati':freshPos()?'GPS siap':gpsErr?'GPS tidak didapat':'Mencari GPS…';
   const W=vid.videoWidth,H=vid.videoHeight;
   if(!stream||!W){wm.width=1;return}
@@ -374,15 +330,16 @@ $('shoot').onclick=async()=>{
   if(busy||!stream||!vid.videoWidth)return;
   busy=true;$('shoot').disabled=true;
   try{
+    $('album').hidden=true;tunda=null;
     const p=performance.now(),c=tegak(shrink(vid,vid.videoWidth,vid.videoHeight,MAX),rel()),meta=vals();
     $('flash').classList.remove('on');void $('flash').offsetWidth;$('flash').classList.add('on');
     const wall=Date.now(),[gps]=await Promise.all([gpsNow(),anchor?0:sync(),fonts()]);
     const phone=!anchor,time=phone?wall:at(p);meta.gps=gps;
     stamp(c.getContext('2d'),c.width,c.height,meta,time,false,phone);
     const it={id:Date.now()+'-'+Math.random().toString(36).slice(2,6),time,meta,phone,blob:await toBlob(c,.92),thumb:shrink(c,c.width,c.height,320).toDataURL('image/jpeg',.7)};
-    if(!pakai())rememberLoc(meta.loc);const kept=await put(it);
-    if(solo&&$('auto').value==='on'){grab(it);say('Foto dikirim ke folder Download HP.')}
-    else say(kept?'Foto masuk ke tombol Foto. Jangan lupa simpan ke HP.':'Foto belum tersimpan permanen. Buka tombol Foto dan simpan sekarang.');
+    rememberLoc(meta.loc);const menulis=put(it);
+    if(solo&&$('auto').value==='on'){if(IOS)keAlbum(it);else{grab(it);tandai([it]);say('Foto dikirim ke folder Download HP.')}}
+    else say(await menulis?'Foto masuk ke tombol Foto. Jangan lupa disimpan.':'Foto belum tersimpan permanen. Buka tombol Foto dan simpan sekarang.');
   }catch{say('Foto gagal diambil. Coba lagi.')}
   busy=false;$('shoot').disabled=!stream;
 };
@@ -390,10 +347,26 @@ addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&e.target===doc
 
 // ---------- lihat, simpan, bagikan ----------
 let cur=null, blob=null, url='', dl=null;
+if(IOS)$('save').textContent='Simpan ke Album';
 const fname=it=>{const d=zd(it.time,it.meta.tz),s=(it.meta.loc||'Foto').replace(/[^\p{L}\p{N}]+/gu,'-');return `${d.getUTCFullYear()}-${p2(d.getUTCMonth()+1)}-${p2(d.getUTCDate())}_${hms(d).replace(/:/g,'')}_${s}.jpg`};
 function grab(it,b=it.blob){const a=document.createElement('a'),u=URL.createObjectURL(b);a.href=u;a.download=fname(it);a.click();setTimeout(()=>URL.revokeObjectURL(u),6e4)}
 // Catatan dari versi lama menyimpan foto mentah, watermark-nya dicetak saat dibuka.
 async function bake(it){const u=URL.createObjectURL(it.raw),i=new Image();i.src=u;await i.decode();URL.revokeObjectURL(u);const c=shrink(i,i.naturalWidth,i.naturalHeight,MAX);stamp(c.getContext('2d'),c.width,c.height,it.meta,it.time,it.old,it.phone);return toBlob(c,.92)}
+// iPhone: halaman web tidak bisa menulis ke Album, jadi dipakai menu Bagikan milik iOS (Simpan Gambar).
+const berkas=it=>new File([it.blob],fname(it),{type:'image/jpeg'});
+const kirim=l=>{const f=l.map(berkas);if(!navigator.canShare?.({files:f}))throw Error('share');return navigator.share({files:f})};
+async function tandai(l){for(const it of l){it.simpan=true;try{if(db&&items.includes(it))await req(store('readwrite').put(it))}catch{}}list()}
+let tunda=null;
+async function keAlbum(it){
+  $('album').hidden=true;tunda=null;
+  try{await kirim([it]);await tandai([it]);say('Selesai. Kalau tadi pilih Simpan Gambar, foto ada di Album.')}
+  catch(e){if(e.name==='AbortError')say('Belum disimpan. Foto masih ada di tombol Foto.');else{tunda=it;$('album').hidden=false}}
+}
+$('album').onclick=()=>tunda&&keAlbum(tunda);
+const belum=()=>items.filter(o=>o.blob&&!o.simpan).slice(0,30);
+$('all').onclick=async()=>{const l=belum();
+  if(IOS){try{await kirim(l);await tandai(l)}catch(e){if(e.name!=='AbortError'){$('allS').hidden=false;$('allS').textContent='Tidak bisa disimpan sekaligus. Buka fotonya satu per satu.'}}}
+  else{for(const it of l){grab(it);await new Promise(r=>setTimeout(r,400))}await tandai(l)}};
 async function view(it){
   try{blob=it.blob||await bake(it)}catch{say('Foto ini tidak bisa dibuka.');return}
   cur=it;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(blob);$('big').src=url;$('vMsg').textContent='';$('del').textContent='Hapus';$('dView').showModal();
@@ -401,7 +374,8 @@ async function view(it){
 (async()=>{try{dl=await window.claude?.use('downloads')}catch{}})();
 $('save').onclick=async()=>{
   if(dl)try{await dl.save({filename:fname(cur),data:blob});$('vMsg').textContent='Foto dikirim ke penyimpanan perangkat.'}catch{$('vMsg').textContent='Belum tersimpan. Coba lagi, atau tahan fotonya lalu pilih simpan gambar.'}
-  else if(solo){grab(cur,blob);$('vMsg').textContent='Foto dikirim ke folder Download.'}
+  else if(solo&&IOS){try{await navigator.share({files:[new File([blob],fname(cur),{type:'image/jpeg'})]});await tandai([cur])}catch(e){if(e.name!=='AbortError')$('vMsg').textContent='Tahan fotonya, lalu pilih Simpan ke Foto.'}}
+  else if(solo){grab(cur,blob);tandai([cur]);$('vMsg').textContent='Foto dikirim ke folder Download.'}
   else $('vMsg').textContent='Tahan fotonya, lalu pilih simpan gambar.';
 };
 if(solo&&navigator.canShare){$('share').hidden=false;$('share').onclick=()=>navigator.share({files:[new File([blob],fname(cur),{type:'image/jpeg'})]}).catch(e=>{if(e.name!=='AbortError')$('vMsg').textContent='Tidak bisa dibagikan dari browser ini.'})}
@@ -420,9 +394,10 @@ async function put(it){
   try{if(!db)return false;await req(store('readwrite').put(it));for(const o of drop)await req(store('readwrite').delete(o.id));return true}catch{return false}
 }
 function list(){
+  const n=belum().length;$('all').hidden=!solo||!n;$('all').textContent=(IOS?'Simpan ke Album':'Simpan ke HP')+` (${n} foto)`;
   $('empty').hidden=items.length>0;$('th').hidden=!items.length;$('noTh').hidden=items.length>0;if(items.length)$('th').src=items[0].thumb;
   $('grid').replaceChildren(...items.map(it=>{const b=document.createElement('button'),i=new Image(),s=document.createElement('span'),d=zd(it.time,it.meta.tz);
-    i.src=it.thumb;i.alt='';s.textContent=`${d.getUTCDate()}/${d.getUTCMonth()+1} ${hm(d)}, ${it.meta.job||it.meta.loc||'Tanpa judul'}`;b.append(i,s);b.onclick=()=>view(it);return b}));
+    i.src=it.thumb;i.alt='';s.textContent=`${d.getUTCDate()}/${d.getUTCMonth()+1} ${hm(d)}, ${it.meta.job||it.meta.loc||'Tanpa judul'}`;b.className=it.blob&&!it.simpan?'baru':'';b.append(i,s);b.onclick=()=>view(it);return b}));
 }
 (async()=>{try{
   const r=indexedDB.open('fotokerja',1);r.onupgradeneeded=()=>r.result.createObjectStore('foto',{keyPath:'id'});
