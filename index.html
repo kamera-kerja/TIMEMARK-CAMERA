@@ -3,138 +3,167 @@
 <head>
 <meta charset="utf-8">
 <title>Kamera Dokumentasi Kerja</title>
-<meta name="description" content="Kamera gratis untuk dokumentasi kerja. Jam, tanggal, lokasi dan GPS otomatis tercetak di foto. Foto tetap di perangkat Anda.">
+<meta name="description" content="Kamera gratis untuk dokumentasi kerja. Jam, tanggal, lokasi dan GPS langsung tercetak saat menjepret. Foto tetap di perangkat Anda.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<meta name="theme-color" content="#d9f02b">
+<meta name="theme-color" content="#121415">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#1d2022);--ink:light-dark(#1d2022,#f3f5ee);--vis:#d9f02b;--soft:light-dark(#eceeea,#2c3033);--line:light-dark(#8b9088,#6d736f);--red:light-dark(#b3261e,#ff9a8f)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:dark;--bg:#121415;--ink:#f3f5ee;--vis:#d9f02b;--soft:#2a2e31;--line:#757c77;--dim:#c5cbc2;--red:#ff9a8f}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.45 Barlow,system-ui,sans-serif;overflow:hidden}
 button,input,select{font:inherit;color:inherit}
 button{min-height:48px;border:0;border-radius:10px;padding:10px 16px;font-weight:600;background:var(--soft);cursor:pointer}
-button:disabled{opacity:.45;cursor:default}
-:focus-visible{outline:3px solid #2f6fed;outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid #7fb0ff;outline-offset:2px}
 [hidden]{display:none!important}
-h1,h2{line-height:1.1;margin:0;font-weight:700}h2{font-size:22px}
+h1,h2{margin:0;font-weight:700;line-height:1.1}h2{font-size:22px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#app{height:100%;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr)}
+.top{display:flex;flex-wrap:wrap;gap:0 16px;justify-content:space-between;align-items:baseline;padding:10px 16px}
+.top h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#clock{font-weight:700;font-size:20px;color:var(--vis);font-variant-numeric:tabular-nums}
+#gpsS{font-size:14px;color:var(--dim)}
+#stage{position:relative;background:#000;overflow:hidden}
+#stage video,#stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+#flash.on{animation:fl .25s}@keyframes fl{from{opacity:.9}to{opacity:0}}
+#gate{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:16px;padding:24px;text-align:center;background:var(--bg)}
+#gate p{margin:0;max-width:34ch}
+.go{background:var(--vis);color:#121415}
+#toast{position:absolute;top:12px;left:16px;right:16px;margin:auto;width:fit-content;max-width:calc(100% - 32px);background:rgba(18,20,21,.88);border-radius:10px;padding:8px 14px;font-size:15px}
+.bar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;justify-items:center;padding:12px 8px 16px;max-width:560px;width:100%;margin:auto}
+.bar .b{background:none;padding:4px;display:grid;justify-items:center;gap:4px;font-size:13px;min-width:56px}
+.bar svg,.bar .b img,.bar .b i{width:32px;height:32px}
+.bar svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bar .b img,.bar .b i{border-radius:8px;object-fit:cover;background:var(--soft);display:block}
+.bar [aria-pressed=true]{color:var(--vis)}
+#shoot{width:76px;height:76px;padding:0;border-radius:50%;background:var(--vis);border:5px solid var(--bg);box-shadow:0 0 0 4px var(--vis)}
+#shoot:active{transform:scale(.93)}
+@media(orientation:landscape) and (max-height:560px){#app{grid-template:auto minmax(0,1fr)/minmax(0,1fr) 104px}.top{grid-column:1/-1;padding:4px 16px}.bar{grid-template:repeat(5,auto)/1fr;padding:0;align-content:space-evenly;height:100%}#shoot{width:58px;height:58px;min-height:0}.bar .b{min-height:0;gap:0}.bar svg,.bar .b img,.bar .b i{width:24px;height:24px}}
 </style>
 </head>
 <body>
+<div id="app">
+  <header class="top"><h1>Kamera Dokumentasi Kerja</h1><span id="clock"></span><span id="gpsS"></span></header>
+  <main id="stage">
+    <video id="vid" playsinline muted autoplay></video>
+    <canvas id="wm" aria-hidden="true"></canvas>
+    <div id="flash"></div>
+    <div id="gate"><p id="gateT">Menyalakan kamera…</p><button class="go" id="start" hidden>Nyalakan kamera</button></div>
+    <div id="toast" role="status" hidden></div>
+  </main>
+  <nav class="bar" aria-label="Kontrol kamera">
+    <button class="b" id="bHist"><i id="noTh"></i><img id="th" alt="" hidden>Foto</button>
+    <button class="b" id="bTorch" aria-pressed="false" disabled><svg viewBox="0 0 24 24"><path d="M13 2 5 14h6l-1 8 8-12h-6z"/></svg>Senter</button>
+    <button id="shoot" aria-label="Jepret" disabled></button>
+    <button class="b" id="bFlip" disabled><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 0 1 14-5l2 2M20 3v5h-5M20 13a8 8 0 0 1-14 5l-2-2M4 21v-5h5"/></svg>Putar</button>
+    <button class="b" id="bSet"><svg viewBox="0 0 24 24"><path d="M4 6h9M19 6h1M4 12h2M12 12h8M4 18h9M19 18h1"/><circle cx="16" cy="6" r="2.5"/><circle cx="9" cy="12" r="2.5"/><circle cx="16" cy="18" r="2.5"/></svg>Setting</button>
+  </nav>
+</div>
 <style>
-.top{background:var(--vis);color:#1d2022;padding:18px 16px 20px}
-.in{max-width:1080px;margin:auto}
-.top .in{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline;justify-content:space-between}
-h1{font-size:clamp(24px,5vw,34px)}
-#clock{font-weight:700;font-size:20px;font-variant-numeric:tabular-nums}
-main{max-width:1080px;margin:auto;padding:16px;display:grid;gap:24px}
-@media(min-width:900px){main{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}#hist{grid-column:1/-1}}
-#view{background:#121415;border-radius:12px;overflow:hidden;display:grid;place-items:center}
-#view canvas,#view img{display:block;max-width:100%;max-height:70vh;width:auto;height:auto}
-#msg{margin:8px 0 12px;min-height:24px}
-#msg.err{color:var(--red)}
-.act{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.main{grid-column:1/-1;background:var(--vis);color:#1d2022;min-height:60px;font-size:19px;font-weight:700}
-</style>
-<header class="top"><div class="in"><h1>Kamera Dokumentasi Kerja</h1><span id="clock"></span></div></header>
-<main>
-<section aria-label="Foto">
-  <div id="view"><canvas id="cv" width="1200" height="900"></canvas><img id="out" alt="Foto dengan watermark" hidden></div>
-  <p id="msg" role="status">Ini gambar contoh. Isi datanya, lalu ambil foto.</p>
-  <div class="act">
-    <button class="main" id="shoot">Ambil foto</button>
-    <button id="save" disabled>Simpan ke HP</button>
-    <button id="share" hidden>Bagikan</button>
-    <button id="live">Kamera live</button>
-    <button id="pick">Pilih dari galeri</button>
-  </div>
-  <input id="cam" type="file" accept="image/*" capture="environment" hidden>
-  <input id="gal" type="file" accept="image/*" multiple hidden>
-</section>
-<style>
-form{display:grid;gap:14px;align-content:start}
-label,legend{display:block;font-weight:600;font-size:15px;margin-bottom:4px;padding:0}
-form input,select{width:100%;min-height:48px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);padding:8px 12px}
+dialog{border:0;padding:0;margin:auto;width:100%;max-width:640px;height:100%;max-height:100%;background:var(--bg);color:var(--ink);overflow-y:auto}
+dialog::backdrop{background:rgba(0,0,0,.7)}
+.hd{position:sticky;top:0;z-index:1;background:var(--bg);display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px}
+.bd{padding:4px 16px 28px;display:grid;gap:16px}
+label{display:block;font-weight:600;font-size:15px;margin-bottom:4px}
+.bd input,.bd select{width:100%;min-height:48px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);padding:8px 12px}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-.chips button{min-height:44px;padding:6px 12px;font-size:14px}
-.chips [aria-pressed=true],#gps[aria-pressed=true]{background:var(--vis);color:#1d2022}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.chips:empty{display:none}
+.chips button{min-height:44px;padding:6px 12px;font-size:14px}.chips [aria-pressed=true]{background:var(--vis);color:#121415}
+.bd p{margin:0;color:var(--dim)}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+#grid button{padding:0;overflow:hidden;text-align:left;font-weight:500;font-size:14px}
+#grid img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
+#grid span{display:block;padding:8px 10px;overflow-wrap:anywhere}
+#big{display:block;max-width:100%;max-height:66vh;margin:auto;border-radius:8px}
+.act{display:flex;flex-wrap:wrap;gap:10px}.act button{flex:1 1 120px}
+#del{color:var(--red)}
 </style>
-<form id="f" autocomplete="off">
-  <h2>Isi watermark</h2>
-  <div><label for="job">Pekerjaan</label><input id="job" maxlength="80" placeholder="Muat coil ke trailer"></div>
-  <div><label for="loc">Lokasi</label><input id="loc" maxlength="80" placeholder="Nama lokasi"><div class="chips" id="locs"></div><button type="button" id="gps" hidden style="margin-top:8px;width:100%">Ambil titik GPS</button></div>
-  <div class="two">
-    <div><label for="unit">No. unit</label><input id="unit" maxlength="40"></div>
-    <div><label for="who">Petugas</label><input id="who" maxlength="50"></div>
-  </div>
+<dialog id="dSet" aria-labelledby="hSet"><div class="hd"><h2 id="hSet">Setting watermark</h2><button class="go" data-close>Selesai</button></div>
+<form class="bd" id="f" autocomplete="off">
+  <div><label for="job">Pekerjaan</label><input id="job" maxlength="80" placeholder="Pengecoran lantai 2"></div>
+  <div><label for="loc">Lokasi</label><input id="loc" maxlength="80" placeholder="Nama lokasi"><div class="chips" id="locs"></div></div>
+  <div class="two"><div><label for="unit">No. unit</label><input id="unit" maxlength="40"></div><div><label for="who">Petugas</label><input id="who" maxlength="50"></div></div>
   <div><label for="note">Catatan</label><input id="note" maxlength="140"></div>
   <div><label for="org">Perusahaan / divisi</label><input id="org" maxlength="60" placeholder="Nama perusahaan atau proyek"></div>
-  <div><label for="shift">Shift</label><select id="shift"><option value="off">Tidak ditampilkan</option><option value="auto">Otomatis, 06.00–18.00 dan 18.00–06.00</option></select></div>
-  <div><label for="tz">Zona waktu</label><select id="tz"><option value="wita">WITA, Makassar</option><option value="wib">WIB, Jakarta</option><option value="wit">WIT, Jayapura</option></select></div>
   <div class="two">
+    <div><label for="gpsMode">GPS</label><select id="gpsMode"><option value="on">Aktif</option><option value="off">Mati</option></select></div>
+    <div><label for="tz">Zona waktu</label><select id="tz"><option value="wita">WITA, Makassar</option><option value="wib">WIB, Jakarta</option><option value="wit">WIT, Jayapura</option></select></div>
     <div><label for="style">Gaya</label><select id="style"><option value="panel">Panel kiri</option><option value="strip">Pita bawah</option></select></div>
     <div><label for="lang">Label</label><select id="lang"><option value="id">Indonesia</option><option value="zh">Indonesia + 中文</option></select></div>
   </div>
-</form>
-<style>
-#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;margin-top:12px}
-.it{background:var(--soft);border-radius:10px;overflow:hidden}
-.it button{border-radius:0;padding:0;width:100%;background:none;text-align:left;font-weight:500;font-size:14px}
-.it img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
-.it span{display:block;padding:8px 10px;overflow-wrap:anywhere}
-.it .del{padding:0 10px;color:var(--red);font-weight:600}
-</style>
-<section id="hist"><h2>Foto terakhir</h2><p id="empty" style="margin:8px 0 0">Belum ada foto. Maksimal 30 foto terakhir tersimpan di perangkat ini, jadi tetap simpan ke galeri HP. Foto tidak dikirim ke server mana pun.</p><div id="grid"></div></section>
-</main>
+  <div><label for="shift">Shift</label><select id="shift"><option value="off">Tidak ditampilkan</option><option value="auto">Otomatis, 06.00–18.00 dan 18.00–06.00</option></select></div>
+  <div id="autoBox"><label for="auto">Simpan ke HP setiap jepret</label><select id="auto"><option value="on">Ya, otomatis</option><option value="off">Tidak, simpan manual</option></select></div>
+  <p>Isian ini berlaku untuk foto berikutnya. Foto yang sudah dijepret tidak bisa diubah.</p>
+</form></dialog>
+<dialog id="dHist" aria-labelledby="hHist"><div class="hd"><h2 id="hHist">Foto terakhir</h2><button data-close>Tutup</button></div>
+<div class="bd"><p id="empty">Belum ada foto.</p><div id="grid"></div><p>Hanya 30 foto terakhir yang tersimpan di aplikasi ini. Foto tidak dikirim ke server mana pun.</p></div></dialog>
+<dialog id="dView" aria-labelledby="hView"><div class="hd"><h2 id="hView">Foto</h2><button data-close>Tutup</button></div>
+<div class="bd"><img id="big" alt="Foto dengan watermark"><p id="vMsg" role="status"></p><div class="act"><button class="go" id="save">Simpan ke HP</button><button id="share" hidden>Bagikan</button><button id="del">Hapus</button></div></div></dialog>
 <script>
 {
-const $=i=>document.getElementById(i), F=['job','loc','unit','who','note','org','shift','style','lang','tz'], KEY='fotokerja.v1', MAX=2560;
-let locs=[];try{locs=JSON.parse(localStorage.getItem('fotokerja.lokasi'))||[]}catch{}
+const $=i=>document.getElementById(i), F=['job','loc','unit','who','note','org','shift','style','lang','tz','gpsMode','auto'], KEY='fotokerja.v1', MAX=2560;
 const FONT='Barlow,system-ui,"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif';
 const LBL={job:['Pekerjaan','作业'],loc:['Lokasi','地点'],gps:['GPS','坐标'],unit:['Unit','车号'],shift:['Shift','班次'],who:['Petugas','人员'],note:['Catatan','备注']};
-let cur=null, stream=null, video=null, gps='', url='', db=null, items=[], blob=null, seq=0;
+const vid=$('vid'), wm=$('wm'), g=wm.getContext('2d'), IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let solo=false;try{solo=window.top===window}catch{}
 const p2=n=>String(n).padStart(2,'0');
 const TZ={wita:[8,'WITA'],wib:[7,'WIB'],wit:[9,'WIT']}, tz=k=>TZ[k]||TZ.wita;
 // Waktu digeser ke zona pilihan lalu dibaca sebagai UTC, jadi zona waktu HP tidak berpengaruh.
 const zd=(t,k)=>new Date(+t+tz(k)[0]*36e5);
-// Selisih jam HP dengan jam server, dari header Date halaman ini sendiri.
-let skew=0, syncAt=0;
+const hm=d=>p2(d.getUTCHours())+':'+p2(d.getUTCMinutes()), hms=d=>hm(d)+':'+p2(d.getUTCSeconds());
+const day=(d,l)=>d.toLocaleDateString(l||'id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+const vals=()=>Object.fromEntries(F.map(k=>[k,$(k).value.trim()]));
+let toastT;function say(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,3500)}
+
+// ---------- jam: jam server ditambah waktu berjalan, tidak memakai jam HP ----------
+let anchor=null;
 async function sync(){
   const ac=new AbortController(),to=setTimeout(()=>ac.abort(),4e3);
   try{
-    const a=Date.now(),x=await fetch(location.pathname+'?t='+a,{method:'HEAD',cache:'no-store',signal:ac.signal}),b=Date.now(),s=Date.parse(x.headers.get('date'));
-    if(!x.ok||!s)throw 0;
-    skew=s+500-(a+b)/2;if(Math.abs(skew)<1500)skew=0;syncAt=b;return true;
-  }catch{syncAt=0;skew=0;return false}finally{clearTimeout(to)}
+    const a=performance.now(),x=await fetch(location.pathname+'?t='+Date.now(),{method:'HEAD',cache:'no-store',signal:ac.signal}),b=performance.now(),s=Date.parse(x.headers.get('date'));
+    if(x.ok&&s)anchor={t:s+500,p:(a+b)/2};
+  }catch{}finally{clearTimeout(to)}
 }
-const hm=d=>p2(d.getUTCHours())+':'+p2(d.getUTCMinutes()), hms=d=>hm(d)+':'+p2(d.getUTCSeconds());
-const day=(d,l)=>d.toLocaleDateString(l||'id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
-const vals=()=>({...Object.fromEntries(F.map(k=>[k,$(k).value.trim()])),gps});
-const say=(t,e)=>{$('msg').textContent=t;$('msg').className=e?'err':''};
+const at=p=>anchor?anchor.t+p-anchor.p:Date.now()-performance.now()+p;
+sync();setInterval(sync,3e5);addEventListener('online',sync);
 
-// ---------- isian ----------
-let saved={}; try{saved=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
-const def={shift:'off',style:'panel',lang:'id',tz:'wita'};
-const fill=v=>{F.forEach(k=>$(k).value=v[k]??def[k]??'');chips()};
+// ---------- GPS ----------
+let pos=null, watchId=null, gpsErr=false;
+const canGps=solo&&!!navigator.geolocation, gpsWant=()=>canGps&&$('gpsMode').value==='on';
+const gotPos=p=>{const c=p.coords;gpsErr=false;pos={p:performance.now(),s:`${c.latitude.toFixed(6)}, ${c.longitude.toFixed(6)} (±${Math.round(c.accuracy)} m)`}};
+const freshPos=()=>pos&&performance.now()-pos.p<3e4;
+function gpsRun(){
+  if(gpsWant()&&watchId===null)watchId=navigator.geolocation.watchPosition(gotPos,()=>{gpsErr=true},{enableHighAccuracy:true,maximumAge:5e3,timeout:2e4});
+  if(!gpsWant()&&watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null;pos=null}
+}
+async function gpsNow(){
+  if(!gpsWant())return '';
+  if(!freshPos())try{gotPos(await new Promise((ok,no)=>navigator.geolocation.getCurrentPosition(ok,no,{enableHighAccuracy:true,timeout:6e3,maximumAge:1e4})))}catch{return 'Tidak didapat'}
+  return pos.s;
+}
+
+// ---------- setting ----------
+let saved={}, locs=[];
+try{saved=JSON.parse(localStorage.getItem(KEY))||{};locs=JSON.parse(localStorage.getItem('fotokerja.lokasi'))||[]}catch{}
+const def={shift:'off',style:'panel',lang:'id',tz:'wita',gpsMode:'on',auto:IOS?'off':'on'};
+F.forEach(k=>$(k).value=saved[k]??def[k]??'');
+$('autoBox').hidden=!solo;if(!canGps)$('gpsMode').disabled=true;
 function chips(){$('locs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.textContent===$('loc').value))}
 function drawLocs(){$('locs').replaceChildren(...locs.map(l=>{const b=document.createElement('button');b.type='button';b.textContent=l;return b}));chips()}
-function rememberLoc(l){if(!l)return;locs=[l,...locs.filter(x=>x!==l)].slice(0,8);try{localStorage.setItem('fotokerja.lokasi',JSON.stringify(locs))}catch{}drawLocs()}
+function rememberLoc(l){if(!l||locs[0]===l)return;locs=[l,...locs.filter(x=>x!==l)].slice(0,8);try{localStorage.setItem('fotokerja.lokasi',JSON.stringify(locs))}catch{}drawLocs()}
 drawLocs();
+function changed(){chips();gpsRun();try{localStorage.setItem(KEY,JSON.stringify(vals()))}catch{}}
 $('locs').onclick=e=>{if(e.target.tagName==='BUTTON'){$('loc').value=e.target.textContent;changed()}};
-fill(saved);
-let deb, gpsOn=!!saved.gpsOn;
-function changed(){
-  chips();
-  try{localStorage.setItem(KEY,JSON.stringify({...vals(),gps:'',gpsOn}))}catch{}
-  if(cur){cur.meta={...vals(),gps:cur.meta.gps};blob=null;$('save').disabled=$('share').disabled=true;clearTimeout(deb);deb=setTimeout(async()=>{const c=cur;if(!c)return;await show();put(c)},300)}
-}
 $('f').addEventListener('input',changed);
-$('f').onsubmit=e=>e.preventDefault();
+$('f').onsubmit=e=>{e.preventDefault();$('dSet').close()};
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+$('bSet').onclick=()=>$('dSet').showModal();
+$('bHist').onclick=()=>$('dHist').showModal();
 
 // ---------- watermark ----------
 function wrap(g,t,w){
@@ -189,145 +218,117 @@ function stamp(g,W,H,m,t,old,phone){
   if(src){g.fillStyle='#ffc9a8';g.font=`500 ${fs*.9}px ${FONT}`;y+=lh;g.fillText(src,x,y-lh*.1)}
 }
 
-// ---------- gambar contoh: trailer memuat coil di jetty ----------
-const scene=document.createElement('canvas');scene.width=1200;scene.height=900;
-{const g=scene.getContext('2d'),R=(c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(x,y,w,h)},O=(c,x,y,r)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill()};
- let s=g.createLinearGradient(0,0,0,430);s.addColorStop(0,'#5fa3cf');s.addColorStop(1,'#d5e7ea');g.fillStyle=s;g.fillRect(0,0,1200,430);
- g.fillStyle='#7f9f9c';g.beginPath();g.moveTo(0,430);g.lineTo(0,330);g.quadraticCurveTo(220,240,430,340);g.quadraticCurveTo(700,260,900,350);g.quadraticCurveTo(1060,290,1200,340);g.lineTo(1200,430);g.fill();
- R('#3f7f93',0,400,1200,60);R('#a9aca6',0,450,1200,450);R('#94978f',0,560,1200,340);
- // gudang
- R('#d8dcd8',0,210,330,260);R('#b9c0bd',330,250,60,220);g.fillStyle='#34628a';g.beginPath();g.moveTo(-10,215);g.lineTo(150,150);g.lineTo(345,215);g.lineTo(400,255);g.lineTo(330,215);g.fill();R('#4d5a61',70,300,170,170);
- // trailer
- g.fillStyle='rgba(30,35,35,.3)';g.beginPath();g.ellipse(700,572,440,20,0,0,7);g.fill();
- R('#2b3135',320,478,610,30);
- for(const x of[430,590,750]){O('#59646b',x,412,68);O('#8b98a0',x-6,406,60);O('#a9b6bd',x-8,404,46);O('#8b98a0',x-8,404,34);O('#333b40',x-8,404,20)}
- g.fillStyle='#d9502b';g.beginPath();g.moveTo(930,520);g.lineTo(930,320);g.lineTo(1060,320);g.lineTo(1115,420);g.lineTo(1115,520);g.fill();R('#a93a1d',930,480,185,40);
- g.fillStyle='#bfe0ea';g.beginPath();g.moveTo(985,340);g.lineTo(1048,340);g.lineTo(1088,415);g.lineTo(985,415);g.fill();R('#fff3b0',1098,450,17,22);
- for(const x of[390,460,530,850,1040]){O('#1d2123',x,532,36);O('#8d969a',x,532,15)}
-}
 
-// ---------- tampilan ----------
-const cv=$('cv'), g=cv.getContext('2d');
+// ---------- kamera ----------
+let stream=null, face='environment', starting=false, busy=false;
+function gate(t,btn){$('gate').hidden=!t;$('gateT').textContent=t||'';$('start').hidden=!btn;$('start').textContent=btn||''}
+function stop(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;vid.srcObject=null;$('shoot').disabled=$('bFlip').disabled=$('bTorch').disabled=true;$('bTorch').setAttribute('aria-pressed','false')}
+async function start(){
+  if(starting)return;starting=true;stop();gate('Menyalakan kamera…');
+  try{
+    if(!navigator.mediaDevices?.getUserMedia)throw{name:'NoApi'};
+    stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:face},width:{ideal:2560},height:{ideal:1920}}});
+    if(document.hidden){stop();wasOn=true;return}
+    const tr=stream.getVideoTracks()[0];tr.onended=()=>{stop();gate('Kamera berhenti.','Nyalakan lagi')};
+    vid.srcObject=stream;await vid.play();gate('');
+    $('shoot').disabled=$('bFlip').disabled=false;
+    $('bTorch').disabled=!tr.getCapabilities?.().torch;
+    gpsRun();
+  }catch(e){
+    stop();
+    gate({NotAllowedError:solo?'Izin kamera belum diberikan. Tekan ikon di sebelah kiri alamat web, izinkan Kamera, lalu coba lagi.':'Kamera tidak diizinkan di dalam Claude. Buka aplikasi ini lewat link webnya di Chrome atau Safari.',
+      NotFoundError:'Kamera tidak ditemukan di perangkat ini.',NotReadableError:'Kamera sedang dipakai aplikasi lain. Tutup aplikasi itu, lalu coba lagi.',
+      NoApi:'Browser ini tidak bisa membuka kamera. Buka link ini di Chrome atau Safari.'}[e?.name]||'Kamera gagal menyala.','Coba lagi');
+  }finally{starting=false}
+}
+$('start').onclick=start;
+$('bFlip').onclick=()=>{face=face==='environment'?'user':'environment';start()};
+$('bTorch').onclick=async()=>{const on=$('bTorch').getAttribute('aria-pressed')!=='true';try{await stream.getVideoTracks()[0].applyConstraints({advanced:[{torch:on}]});$('bTorch').setAttribute('aria-pressed',on)}catch{say('Senter tidak bisa dinyalakan.')}};
+document.addEventListener('visibilitychange',()=>{
+  // Penghitung waktu bisa berhenti saat HP terkunci, jadi jam dicocokkan ulang ketika kembali.
+  if(document.hidden){anchor=null;if(stream){stop();wasOn=true}}
+  else{sync();if(wasOn){wasOn=false;start()}}
+});
+let wasOn=false;
+addEventListener('pagehide',stop);
+if(solo)start();
+else{gate('Kamera siap dinyalakan.','Nyalakan kamera');navigator.permissions?.query({name:'camera'}).then(s=>s.state==='granted'&&start()).catch(()=>{})}
+
 function tick(){
-  const n=Date.now()+skew,k=$('tz').value;$('clock').textContent=hms(zd(n,k))+' '+tz(k)[1]+(syncAt?'':' (jam HP)');
-  if(cur)return;
-  if(stream&&video.videoWidth){cv.width=video.videoWidth;cv.height=video.videoHeight;g.drawImage(video,0,0)}
-  else{cv.width=1200;cv.height=900;g.drawImage(scene,0,0)}
-  stamp(g,cv.width,cv.height,vals(),n,false,!syncAt);
+  const n=at(performance.now()),k=$('tz').value;
+  $('clock').textContent=hms(zd(n,k))+' '+tz(k)[1]+(anchor?'':' (jam HP)');
+  $('gpsS').textContent=!canGps?'':!gpsWant()?'GPS mati':freshPos()?'GPS siap':gpsErr?'GPS tidak didapat':'Mencari GPS…';
+  const W=vid.videoWidth,H=vid.videoHeight;
+  if(!stream||!W){wm.width=1;return}
+  const s=Math.min(1,1280/Math.max(W,H));wm.width=W*s;wm.height=H*s;
+  stamp(g,wm.width,wm.height,{...vals(),gps:gpsWant()?pos?.s||'Mencari…':''},n,false,!anchor);
 }
-let last=0;function loop(t){if(t-last>(stream?60:300)){last=t;tick()}requestAnimationFrame(loop)}
-requestAnimationFrame(loop);
+setInterval(tick,250);tick();
 
-const load=b=>new Promise((ok,no)=>{const i=new Image(),u=URL.createObjectURL(b);i.onload=()=>{ok(i);setTimeout(()=>URL.revokeObjectURL(u),1e3)};i.onerror=()=>{URL.revokeObjectURL(u);no(Error('gambar'))};i.src=u});
+// ---------- jepret ----------
 const toBlob=(c,q)=>new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(Error('blob')),'image/jpeg',q));
 function shrink(src,w,h,max){const k=Math.min(1,max/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(src,0,0,c.width,c.height);return c}
-async function render(it){
-  try{await Promise.all([500,600,700].map(w=>document.fonts.load(w+' 20px Barlow')))}catch{}
-  const i=await load(it.raw),c=shrink(i,i.naturalWidth,i.naturalHeight,MAX);
-  stamp(c.getContext('2d'),c.width,c.height,it.meta,it.time,it.old,it.phone);
-  return c;
-}
-async function show(){
-  const it=cur,my=++seq,c=await render(it),b=await toBlob(c,.9);
-  it.thumb=shrink(c,c.width,c.height,320).toDataURL('image/jpeg',.7);
-  if(my!==seq||cur!==it)return;
-  blob=b;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(b);
-  $('out').src=url;$('out').hidden=false;cv.hidden=true;$('save').disabled=$('share').disabled=false;
-}
-async function take(raw,time,old){
-  const synced=old||await sync();if(!old)time+=skew;
-  const meta={...vals(),gps:''};let miss=false;
-  if(gpsOn&&!old){say('Mengambil titik GPS…');try{meta.gps=await locate(15e3)}catch{miss=true}}
-  stop();rememberLoc(meta.loc);
-  cur={id:Date.now()+'-'+Math.random().toString(36).slice(2,6),raw,time,old,phone:!synced,meta};
-  blob=null;$('save').disabled=true;
-  const it=cur;await show();await put(it);
-  $('shoot').textContent='Ambil foto lagi';
-  say(miss?'Watermark tercetak tanpa GPS karena titik lokasi tidak didapat.':old?'Foto ini diambil lebih awal, jadi watermark memakai waktu dari file.':'Watermark sudah tercetak. Tekan Simpan, atau tahan fotonya untuk menyimpan.');
-}
-async function files(e,fromGallery){
-  const fs=[...e.target.files];e.target.value='';
-  for(const f of fs){
-    try{
-      say('Memproses foto…');
-      const now=Date.now(),lm=f.lastModified||now,old=fromGallery||now-lm>18e4;
-      const i=await load(f),c=shrink(i,i.naturalWidth,i.naturalHeight,MAX);
-      await take(await toBlob(c,.92),old?lm:Math.min(lm,now),old);
-    }catch{say('Foto tidak bisa dibaca. Coba format JPG atau PNG.',1)}
-  }
-}
-$('cam').onchange=e=>files(e,false);$('gal').onchange=e=>files(e,true);
-$('pick').onclick=()=>$('gal').click();
+const fonts=()=>Promise.race([Promise.all([500,600,700].map(w=>document.fonts.load(w+' 20px Barlow'))),new Promise(r=>setTimeout(r,1500))]).catch(()=>{});
 $('shoot').onclick=async()=>{
-  if(!stream)return $('cam').click();
-  if(!video.videoWidth)return say('Kamera belum siap, coba sebentar lagi.');
-  const t=Date.now(),c=shrink(video,video.videoWidth,video.videoHeight,MAX);
-  try{await take(await toBlob(c,.92),t,false)}catch{say('Foto gagal diambil. Coba lagi.',1)}
-};
-
-// ---------- kamera live ----------
-function stop(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;$('live').textContent='Kamera live'}}
-$('live').onclick=async()=>{
-  if(stream){stop();say('Kamera live dimatikan.');return}
+  if(busy||!stream||!vid.videoWidth)return;
+  busy=true;$('shoot').disabled=true;
   try{
-    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1440}}});
-    video=document.createElement('video');video.playsInline=true;video.muted=true;video.srcObject=stream;await video.play();
-    cur=null;blob=null;$('out').hidden=true;cv.hidden=false;$('save').disabled=$('share').disabled=true;
-    $('live').textContent='Matikan kamera';$('shoot').textContent='Jepret';say('Kamera menyala. Jam di watermark berjalan langsung.');
-  }catch{stop();$('live').hidden=true;say('Kamera live tidak tersedia di sini. Pakai tombol Ambil foto.',1)}
+    const p=performance.now(),c=shrink(vid,vid.videoWidth,vid.videoHeight,MAX),meta=vals();
+    $('flash').classList.remove('on');void $('flash').offsetWidth;$('flash').classList.add('on');
+    const wall=Date.now(),[gps]=await Promise.all([gpsNow(),anchor?0:sync(),fonts()]);
+    const phone=!anchor,time=phone?wall:at(p);meta.gps=gps;
+    stamp(c.getContext('2d'),c.width,c.height,meta,time,false,phone);
+    const it={id:Date.now()+'-'+Math.random().toString(36).slice(2,6),time,meta,phone,blob:await toBlob(c,.92),thumb:shrink(c,c.width,c.height,320).toDataURL('image/jpeg',.7)};
+    rememberLoc(meta.loc);const kept=await put(it);
+    if(solo&&$('auto').value==='on'){grab(it);say('Foto dikirim ke folder Download HP.')}
+    else say(kept?'Foto masuk ke tombol Foto. Jangan lupa simpan ke HP.':'Foto belum tersimpan permanen. Buka tombol Foto dan simpan sekarang.');
+  }catch{say('Foto gagal diambil. Coba lagi.')}
+  busy=false;$('shoot').disabled=!stream;
 };
-addEventListener('pagehide',stop);
-sync();setInterval(sync,3e5);document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});addEventListener('online',sync);
+addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&e.target===document.body)$('shoot').click()});
 
-// ---------- GPS dan berbagi: hanya bila halaman dibuka di luar bingkai ----------
-let solo=false;try{solo=window.top===window}catch{}
-function locate(age){return new Promise((ok,no)=>navigator.geolocation.getCurrentPosition(p=>{const c=p.coords;gps=`${c.latitude.toFixed(6)}, ${c.longitude.toFixed(6)} (±${Math.round(c.accuracy)} m)`;ok(gps)},no,{enableHighAccuracy:true,timeout:12e3,maximumAge:age}))}
-function gpsUi(){$('gps').textContent=gpsOn?'GPS aktif, tekan untuk mematikan':'Aktifkan GPS';$('gps').setAttribute('aria-pressed',gpsOn);try{localStorage.setItem(KEY,JSON.stringify({...vals(),gps:'',gpsOn}))}catch{}}
-if(solo&&navigator.geolocation){
-  $('gps').hidden=false;gpsUi();
-  if(gpsOn)locate(6e4).catch(()=>{});
-  $('gps').onclick=async()=>{
-    if(gpsOn){gpsOn=false;gps='';gpsUi();say('GPS dimatikan.');return}
-    say('Mencari titik GPS…');
-    try{await locate(0);gpsOn=true;gpsUi();say('GPS aktif. Titik baru diambil setiap kali memotret.')}catch{say('GPS tidak didapat. Cek izin lokasi di HP.',1)}
-  };
-}else gpsOn=false;
-const fname=()=>{const d=zd(cur.time,cur.meta.tz),s=(cur.meta.loc||'Foto').replace(/[^\w]+/g,'-');return `${d.getUTCFullYear()}-${p2(d.getUTCMonth()+1)}-${p2(d.getUTCDate())}_${hms(d).replace(/:/g,'')}_${s}.jpg`};
-if(solo&&navigator.canShare){$('share').hidden=false;$('share').disabled=true;$('share').onclick=()=>navigator.share({files:[new File([blob],fname(),{type:'image/jpeg'})]}).catch(()=>{})}
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+// ---------- lihat, simpan, bagikan ----------
+let cur=null, blob=null, url='', dl=null;
+const fname=it=>{const d=zd(it.time,it.meta.tz),s=(it.meta.loc||'Foto').replace(/[^\p{L}\p{N}]+/gu,'-');return `${d.getUTCFullYear()}-${p2(d.getUTCMonth()+1)}-${p2(d.getUTCDate())}_${hms(d).replace(/:/g,'')}_${s}.jpg`};
+function grab(it,b=it.blob){const a=document.createElement('a'),u=URL.createObjectURL(b);a.href=u;a.download=fname(it);a.click();setTimeout(()=>URL.revokeObjectURL(u),6e4)}
+// Catatan dari versi lama menyimpan foto mentah, watermark-nya dicetak saat dibuka.
+async function bake(it){const u=URL.createObjectURL(it.raw),i=new Image();i.src=u;await i.decode();URL.revokeObjectURL(u);const c=shrink(i,i.naturalWidth,i.naturalHeight,MAX);stamp(c.getContext('2d'),c.width,c.height,it.meta,it.time,it.old,it.phone);return toBlob(c,.92)}
+async function view(it){
+  try{blob=it.blob||await bake(it)}catch{say('Foto ini tidak bisa dibuka.');return}
+  cur=it;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(blob);$('big').src=url;$('vMsg').textContent='';$('del').textContent='Hapus';$('dView').showModal();
+}
+(async()=>{try{dl=await window.claude?.use('downloads')}catch{}})();
 $('save').onclick=async()=>{
-  if(!blob)return;
-  if(solo){const a=document.createElement('a');a.href=url;a.download=fname();a.click();say('Foto dikirim ke folder unduhan.')}
-  else say('Tahan fotonya, lalu pilih simpan gambar.');
+  if(dl)try{await dl.save({filename:fname(cur),data:blob});$('vMsg').textContent='Foto dikirim ke penyimpanan perangkat.'}catch{$('vMsg').textContent='Belum tersimpan. Coba lagi, atau tahan fotonya lalu pilih simpan gambar.'}
+  else if(solo){grab(cur,blob);$('vMsg').textContent='Foto dikirim ke folder Download.'}
+  else $('vMsg').textContent='Tahan fotonya, lalu pilih simpan gambar.';
+};
+if(solo&&navigator.canShare){$('share').hidden=false;$('share').onclick=()=>navigator.share({files:[new File([blob],fname(cur),{type:'image/jpeg'})]}).catch(e=>{if(e.name!=='AbortError')$('vMsg').textContent='Tidak bisa dibagikan dari browser ini.'})}
+$('del').onclick=async()=>{
+  if($('del').textContent==='Hapus'){$('del').textContent='Yakin hapus?';return}
+  items=items.filter(o=>o!==cur);try{db&&await req(store('readwrite').delete(cur.id))}catch{}
+  list();$('dView').close();
 };
 
 // ---------- riwayat di perangkat ----------
+let db=null, items=[];
 const req=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 const store=m=>db.transaction('foto',m).objectStore('foto');
 async function put(it){
-  if(!items.includes(it))items.unshift(it);
-  const drop=items.splice(30);
-  try{if(db){await req(store('readwrite').put(it));for(const o of drop)await req(store('readwrite').delete(o.id))}}catch{}
-  list();
+  items.unshift(it);const drop=items.splice(30);list();
+  try{if(!db)return false;await req(store('readwrite').put(it));for(const o of drop)await req(store('readwrite').delete(o.id));return true}catch{return false}
 }
 function list(){
-  $('empty').hidden=items.length>0;
-  $('grid').replaceChildren(...items.map(it=>{
-    const w=document.createElement('div'),b=document.createElement('button'),i=new Image(),s=document.createElement('span'),x=document.createElement('button'),d=zd(it.time,it.meta.tz);
-    w.className='it';i.src=it.thumb;i.alt='';s.textContent=`${d.getUTCDate()}/${d.getUTCMonth()+1} ${hm(d)}, ${it.meta.job||it.meta.loc||'Tanpa judul'}`;
-    b.append(i,s);b.onclick=async()=>{stop();cur=it;blob=null;$('save').disabled=true;fill(it.meta);try{await show();say('Foto dibuka. Ubah isian untuk memperbarui watermark.')}catch{say('Foto ini tidak bisa dibuka.',1)}scrollTo({top:0})};
-    x.className='del';x.textContent='Hapus';x.onclick=async()=>{
-      if(x.textContent==='Hapus'){x.textContent='Yakin hapus?';setTimeout(()=>x.textContent='Hapus',3e3);return}
-      items=items.filter(o=>o!==it);try{db&&await req(store('readwrite').delete(it.id))}catch{}
-      if(cur===it){cur=null;blob=null;$('out').hidden=true;cv.hidden=false;$('save').disabled=$('share').disabled=true;say('Foto dihapus.')}
-      list()};
-    w.append(b,x);return w}));
+  $('empty').hidden=items.length>0;$('th').hidden=!items.length;$('noTh').hidden=items.length>0;if(items.length)$('th').src=items[0].thumb;
+  $('grid').replaceChildren(...items.map(it=>{const b=document.createElement('button'),i=new Image(),s=document.createElement('span'),d=zd(it.time,it.meta.tz);
+    i.src=it.thumb;i.alt='';s.textContent=`${d.getUTCDate()}/${d.getUTCMonth()+1} ${hm(d)}, ${it.meta.job||it.meta.loc||'Tanpa judul'}`;b.append(i,s);b.onclick=()=>view(it);return b}));
 }
 (async()=>{try{
   const r=indexedDB.open('fotokerja',1);r.onupgradeneeded=()=>r.result.createObjectStore('foto',{keyPath:'id'});
   db=await req(r);const old=await req(store('readonly').getAll());
   items=[...items,...old.filter(o=>!items.some(i=>i.id===o.id))].sort((a,b)=>b.time-a.time);list();
 }catch{}})();
+if(solo&&'serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
 </body>

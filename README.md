@@ -6,7 +6,8 @@ Aplikasi web untuk memotret pekerjaan dengan watermark jam, tanggal, lokasi, dan
 
 - Jam memakai WITA (Makassar) dan dicocokkan ke jam server saat online. Bisa diganti ke WIB atau WIT.
 - Saat offline, jam memakai jam HP dan fotonya diberi keterangan.
-- Foto dari galeri ditandai dan memakai waktu dari file.
+- Kamera langsung menyala saat aplikasi dibuka. Tidak ada pilihan dari galeri.
+- Watermark dicetak saat menjepret dan tidak bisa diubah setelahnya.
 - Label watermark tersedia dalam Bahasa Indonesia atau Indonesia + 中文.
 - Foto disimpan di perangkat pengguna dan tidak dikirim ke server.
 - Bisa dipasang ke layar utama dan dibuka saat offline.
