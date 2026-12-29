@@ -1,5 +1,5 @@
 // Ambil versi terbaru saat online, pakai salinan tersimpan saat offline.
-const C = 'fotokerja-app-v3';
+const C = 'fotokerja-app-v4';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(

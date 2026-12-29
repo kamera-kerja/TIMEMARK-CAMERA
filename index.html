@@ -93,7 +93,8 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:p
 <dialog id="dSet" aria-labelledby="hSet"><div class="hd"><h2 id="hSet">Setting watermark</h2><button class="go" data-close>Selesai</button></div>
 <form class="bd" id="f" autocomplete="off">
   <div id="papan" hidden><label for="src">Sumber data</label><select id="src"><option value="papan">Papan Dispatch, otomatis</option><option value="manual">Isi manual</option></select></div>
-  <div><label for="who">Nama operator</label><input id="who" maxlength="50" list="ops" placeholder="Ketik nama operator"><datalist id="ops"></datalist></div>
+  <div><label for="who">Nama operator</label><input id="who" maxlength="50" placeholder="Ketik nama operator"></div>
+  <div id="nikBox" hidden><label for="nik">4 digit terakhir NIK</label><input id="nik" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="Tidak ikut tercetak di foto"></div>
   <div id="syncBox" hidden><p id="syncS" role="status"></p><button type="button" id="syncB">Sinkronkan sekarang</button></div>
   <div><label for="job">Pekerjaan</label><input id="job" maxlength="120" placeholder="Muat coil"></div>
   <div><label for="loc">Lokasi</label><input id="loc" maxlength="120" placeholder="Nama lokasi"><div class="chips" id="locs"></div></div>
@@ -301,7 +302,8 @@ if(solo)start();
 else{gate('Kamera siap dinyalakan.','Nyalakan kamera');navigator.permissions?.query({name:'camera'}).then(s=>s.state==='granted'&&start()).catch(()=>{})}
 
 // ---------- Papan Dispatch ----------
-let akt=null, jobAt=0, jobMsg='', seqJ=0, tWho;
+let nik='';try{nik=localStorage.getItem('fotokerja.nik')||''}catch{}$('nik').value=nik;
+let akt=null, jobAt=0, jobMsg='', seqJ=0, tWho, salah=false;
 try{akt=JSON.parse(localStorage.getItem('fotokerja.papan'))}catch{}
 function aktif(tx){
   const m=/aktif\.([A-Za-z0-9]{16,})\.([\w-]{20,})/.exec(tx||'');if(!m)return false;
@@ -314,29 +316,31 @@ async function tanya(b){
 }
 const pakai=()=>solo&&!!akt&&$('src').value==='papan';
 function srcUi(){
-  $('papan').hidden=!(solo&&akt);$('syncBox').hidden=!pakai();$('aktBox').hidden=!solo||!!akt;$('locs').hidden=pakai();
+  $('papan').hidden=!(solo&&akt);$('syncBox').hidden=$('nikBox').hidden=!pakai();$('aktBox').hidden=!solo||!!akt;$('locs').hidden=pakai();
   ['job','loc','unit'].forEach(k=>$(k).readOnly=pakai());
-  $('syncS').textContent=jobMsg||'Ketik nama operator, lalu pekerjaan, lokasi dan unit terisi sendiri.';
+  $('syncS').textContent=jobMsg||'Isi nama lengkap dan 4 digit terakhir NIK, lalu pekerjaan, lokasi dan unit terisi sendiri.';
 }
 const isi=j=>{$('job').value=j?.kerja||'';$('loc').value=j?.lokasi||'';$('unit').value=j?.unit||''};
 async function ambil(){
-  if(!pakai()||!$('who').value.trim())return;
+  if(!pakai()||!$('who').value.trim()||!/^\d{4}$/.test(nik)||salah)return;
   const my=++seqJ,opr=$('who').value.trim();jobMsg='Mengambil data dari Papan…';srcUi();
   try{
-    const r=await tanya({opr});if(my!==seqJ||!pakai())return;
+    const r=await tanya({opr,nik});if(my!==seqJ||!pakai())return;
     if(r.ok){isi(r.job);jobAt=performance.now();
       jobMsg=r.job?`Tersinkron ${hm(zd(at(performance.now()),'wita'))} WITA, job mulai ${r.job.mulai.slice(11)}.`+(r.dup?' Ada lebih dari satu operator dengan nama ini, cek nomor unitnya.':''):'Operator ini belum punya job aktif di Papan. Pilih Isi manual kalau perlu.'}
-    else{isi(null);jobAt=0;jobMsg={kode:'Kode aktivasi sudah tidak berlaku. Minta link baru ke dispatch.',opr:'Nama ini tidak ada di Papan. Pilih nama dari daftar.'}[r.err]||'Papan sedang bermasalah. Coba lagi.';if(r.err==='kode'){akt=null;say(jobMsg);try{localStorage.removeItem('fotokerja.papan')}catch{}}}
+    else{isi(null);jobAt=0;salah=r.err==='cocok'||r.err==='kunci';jobMsg={kode:'Kode aktivasi sudah tidak berlaku. Minta link baru ke dispatch.',cocok:'Nama dan NIK tidak cocok dengan data Papan. Cek ejaan nama lengkapnya.',kunci:'Terlalu banyak percobaan yang salah. Coba lagi 1 jam lagi.'}[r.err]||'Papan sedang bermasalah. Coba lagi.';if(r.err==='kode'){akt=null;say(jobMsg);try{localStorage.removeItem('fotokerja.papan')}catch{}}}
   }catch{if(my!==seqJ)return;jobMsg='Papan tidak bisa dihubungi. '+(jobAt?'Memakai data terakhir.':'Cek internet lalu coba lagi.')}
   changed();
 }
-async function daftar(){if(!pakai())return;try{const r=await tanya({});if(r.ok)$('ops').replaceChildren(...r.ops.map(n=>{const o=document.createElement('option');o.value=n;return o}))}catch{}}
-$('who').addEventListener('input',()=>{if(pakai()){seqJ++;isi(null);jobAt=0;jobMsg='';changed();clearTimeout(tWho);tWho=setTimeout(ambil,900)}});
-$('src').addEventListener('change',()=>{jobAt=0;jobMsg='';changed();ambil();daftar()});
-$('syncB').onclick=()=>{ambil();if(!$('ops').childElementCount)daftar()};
-$('akt').addEventListener('input',()=>{if(aktif($('akt').value)){$('akt').value='';say('Terhubung ke Papan Dispatch.');srcUi();daftar();ambil()}});
-if(solo){if(aktif(location.hash)){history.replaceState(null,'',location.pathname);say('Link aktivasi tersimpan. Isi nama operator di Setting.')}daftar();ambil();setInterval(()=>!document.hidden&&ambil(),18e4)}
-addEventListener('hashchange',()=>{if(solo&&aktif(location.hash)){history.replaceState(null,'',location.pathname);srcUi();daftar();ambil()}});
+// Percobaan yang ditolak tidak diulang otomatis, supaya nama operator tidak ikut terkunci.
+function identitas(){if(!pakai())return;nik=$('nik').value.replace(/\D/g,'');try{localStorage.setItem('fotokerja.nik',nik)}catch{}
+  seqJ++;salah=false;isi(null);jobAt=0;jobMsg='';changed();clearTimeout(tWho);tWho=setTimeout(ambil,1800)}
+$('who').addEventListener('input',identitas);$('nik').addEventListener('input',identitas);
+$('src').addEventListener('change',()=>{jobAt=0;jobMsg='';changed();ambil()});
+$('syncB').onclick=()=>{clearTimeout(tWho);salah=false;ambil()};
+$('akt').addEventListener('input',()=>{if(aktif($('akt').value)){$('akt').value='';say('Terhubung ke Papan Dispatch.');srcUi();ambil()}});
+if(solo){if(aktif(location.hash)){history.replaceState(null,'',location.pathname);say('Link aktivasi tersimpan. Isi nama operator di Setting.')}ambil();setInterval(()=>!document.hidden&&ambil(),18e4)}
+addEventListener('hashchange',()=>{if(solo&&aktif(location.hash)){history.replaceState(null,'',location.pathname);srcUi();ambil()}});
 srcUi();
 
 // ---------- logo tambahan ----------
@@ -351,7 +355,7 @@ $('logoF').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)
 function tick(){
   const n=at(performance.now()),k=TETAP.tz;
   $('clock').textContent=hms(zd(n,k))+' '+tz(k)[1]+(anchor?'':' (jam HP)');
-  $('jobS').textContent=!pakai()?'':!$('who').value?'Isi nama operator di Setting':!jobAt?'Papan belum sinkron':performance.now()-jobAt>18e5?'Data Papan sudah lama':$('unit').value||'Belum ada job';
+  $('jobS').textContent=!pakai()?'':!$('who').value||nik.length<4?'Isi nama dan NIK di Setting':!jobAt?'Papan belum sinkron':performance.now()-jobAt>18e5?'Data Papan sudah lama':$('unit').value||'Belum ada job';
   $('gpsS').textContent=!canGps?'':!gpsWant()?'GPS mati':freshPos()?'GPS siap':gpsErr?'GPS tidak didapat':'Mencari GPS…';
   const W=vid.videoWidth,H=vid.videoHeight;
   if(!stream||!W){wm.width=1;return}
