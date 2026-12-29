@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Kamera Dokumentasi Kerja</title>
+<meta name="description" content="Kamera gratis untuk dokumentasi kerja. Jam, tanggal, lokasi dan GPS otomatis tercetak di foto. Foto tetap di perangkat Anda.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#d9f02b">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1d2022);--ink:light-dark(#1d2022,#f3f5ee);--vis:#d9f02b;--soft:light-dark(#eceeea,#2c3033);--line:light-dark(#8b9088,#6d736f);--red:light-dark(#b3261e,#ff9a8f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{min-height:48px;border:0;border-radius:10px;padding:10px 16px;font-weight:600;background:var(--soft);cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #2f6fed;outline-offset:2px}
+[hidden]{display:none!important}
+h1,h2{line-height:1.1;margin:0;font-weight:700}h2{font-size:22px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--vis);color:#1d2022;padding:18px 16px 20px}
+.in{max-width:1080px;margin:auto}
+.top .in{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline;justify-content:space-between}
+h1{font-size:clamp(24px,5vw,34px)}
+#clock{font-weight:700;font-size:20px;font-variant-numeric:tabular-nums}
+main{max-width:1080px;margin:auto;padding:16px;display:grid;gap:24px}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}#hist{grid-column:1/-1}}
+#view{background:#121415;border-radius:12px;overflow:hidden;display:grid;place-items:center}
+#view canvas,#view img{display:block;max-width:100%;max-height:70vh;width:auto;height:auto}
+#msg{margin:8px 0 12px;min-height:24px}
+#msg.err{color:var(--red)}
+.act{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.main{grid-column:1/-1;background:var(--vis);color:#1d2022;min-height:60px;font-size:19px;font-weight:700}
+</style>
+<header class="top"><div class="in"><h1>Kamera Dokumentasi Kerja</h1><span id="clock"></span></div></header>
+<main>
+<section aria-label="Foto">
+  <div id="view"><canvas id="cv" width="1200" height="900"></canvas><img id="out" alt="Foto dengan watermark" hidden></div>
+  <p id="msg" role="status">Ini gambar contoh. Isi datanya, lalu ambil foto.</p>
+  <div class="act">
+    <button class="main" id="shoot">Ambil foto</button>
+    <button id="save" disabled>Simpan ke HP</button>
+    <button id="share" hidden>Bagikan</button>
+    <button id="live">Kamera live</button>
+    <button id="pick">Pilih dari galeri</button>
+  </div>
+  <input id="cam" type="file" accept="image/*" capture="environment" hidden>
+  <input id="gal" type="file" accept="image/*" multiple hidden>
+</section>
+<style>
+form{display:grid;gap:14px;align-content:start}
+label,legend{display:block;font-weight:600;font-size:15px;margin-bottom:4px;padding:0}
+form input,select{width:100%;min-height:48px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);padding:8px 12px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chips button{min-height:44px;padding:6px 12px;font-size:14px}
+.chips [aria-pressed=true],#gps[aria-pressed=true]{background:var(--vis);color:#1d2022}
+</style>
+<form id="f" autocomplete="off">
+  <h2>Isi watermark</h2>
+  <div><label for="job">Pekerjaan</label><input id="job" maxlength="80" placeholder="Muat coil ke trailer"></div>
+  <div><label for="loc">Lokasi</label><input id="loc" maxlength="80" placeholder="Nama lokasi"><div class="chips" id="locs"></div><button type="button" id="gps" hidden style="margin-top:8px;width:100%">Ambil titik GPS</button></div>
+  <div class="two">
+    <div><label for="unit">No. unit</label><input id="unit" maxlength="40"></div>
+    <div><label for="who">Petugas</label><input id="who" maxlength="50"></div>
+  </div>
+  <div><label for="note">Catatan</label><input id="note" maxlength="140"></div>
+  <div><label for="org">Perusahaan / divisi</label><input id="org" maxlength="60" placeholder="Nama perusahaan atau proyek"></div>
+  <div><label for="shift">Shift</label><select id="shift"><option value="off">Tidak ditampilkan</option><option value="auto">Otomatis, 06.00–18.00 dan 18.00–06.00</option></select></div>
+  <div><label for="tz">Zona waktu</label><select id="tz"><option value="wita">WITA, Makassar</option><option value="wib">WIB, Jakarta</option><option value="wit">WIT, Jayapura</option></select></div>
+  <div class="two">
+    <div><label for="style">Gaya</label><select id="style"><option value="panel">Panel kiri</option><option value="strip">Pita bawah</option></select></div>
+    <div><label for="lang">Label</label><select id="lang"><option value="id">Indonesia</option><option value="zh">Indonesia + 中文</option></select></div>
+  </div>
+</form>
+<style>
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;margin-top:12px}
+.it{background:var(--soft);border-radius:10px;overflow:hidden}
+.it button{border-radius:0;padding:0;width:100%;background:none;text-align:left;font-weight:500;font-size:14px}
+.it img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
+.it span{display:block;padding:8px 10px;overflow-wrap:anywhere}
+.it .del{padding:0 10px;color:var(--red);font-weight:600}
+</style>
+<section id="hist"><h2>Foto terakhir</h2><p id="empty" style="margin:8px 0 0">Belum ada foto. Maksimal 30 foto terakhir tersimpan di perangkat ini, jadi tetap simpan ke galeri HP. Foto tidak dikirim ke server mana pun.</p><div id="grid"></div></section>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i), F=['job','loc','unit','who','note','org','shift','style','lang','tz'], KEY='fotokerja.v1', MAX=2560;
+let locs=[];try{locs=JSON.parse(localStorage.getItem('fotokerja.lokasi'))||[]}catch{}
+const FONT='Barlow,system-ui,"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif';
+const LBL={job:['Pekerjaan','作业'],loc:['Lokasi','地点'],gps:['GPS','坐标'],unit:['Unit','车号'],shift:['Shift','班次'],who:['Petugas','人员'],note:['Catatan','备注']};
+let cur=null, stream=null, video=null, gps='', url='', db=null, items=[], blob=null, seq=0;
+const p2=n=>String(n).padStart(2,'0');
+const TZ={wita:[8,'WITA'],wib:[7,'WIB'],wit:[9,'WIT']}, tz=k=>TZ[k]||TZ.wita;
+// Waktu digeser ke zona pilihan lalu dibaca sebagai UTC, jadi zona waktu HP tidak berpengaruh.
+const zd=(t,k)=>new Date(+t+tz(k)[0]*36e5);
+// Selisih jam HP dengan jam server, dari header Date halaman ini sendiri.
+let skew=0, syncAt=0;
+async function sync(){
+  const ac=new AbortController(),to=setTimeout(()=>ac.abort(),4e3);
+  try{
+    const a=Date.now(),x=await fetch(location.pathname+'?t='+a,{method:'HEAD',cache:'no-store',signal:ac.signal}),b=Date.now(),s=Date.parse(x.headers.get('date'));
+    if(!x.ok||!s)throw 0;
+    skew=s+500-(a+b)/2;if(Math.abs(skew)<1500)skew=0;syncAt=b;return true;
+  }catch{syncAt=0;skew=0;return false}finally{clearTimeout(to)}
+}
+const hm=d=>p2(d.getUTCHours())+':'+p2(d.getUTCMinutes()), hms=d=>hm(d)+':'+p2(d.getUTCSeconds());
+const day=(d,l)=>d.toLocaleDateString(l||'id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+const vals=()=>({...Object.fromEntries(F.map(k=>[k,$(k).value.trim()])),gps});
+const say=(t,e)=>{$('msg').textContent=t;$('msg').className=e?'err':''};
+
+// ---------- isian ----------
+let saved={}; try{saved=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
+const def={shift:'off',style:'panel',lang:'id',tz:'wita'};
+const fill=v=>{F.forEach(k=>$(k).value=v[k]??def[k]??'');chips()};
+function chips(){$('locs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.textContent===$('loc').value))}
+function drawLocs(){$('locs').replaceChildren(...locs.map(l=>{const b=document.createElement('button');b.type='button';b.textContent=l;return b}));chips()}
+function rememberLoc(l){if(!l)return;locs=[l,...locs.filter(x=>x!==l)].slice(0,8);try{localStorage.setItem('fotokerja.lokasi',JSON.stringify(locs))}catch{}drawLocs()}
+drawLocs();
+$('locs').onclick=e=>{if(e.target.tagName==='BUTTON'){$('loc').value=e.target.textContent;changed()}};
+fill(saved);
+let deb, gpsOn=!!saved.gpsOn;
+function changed(){
+  chips();
+  try{localStorage.setItem(KEY,JSON.stringify({...vals(),gps:'',gpsOn}))}catch{}
+  if(cur){cur.meta={...vals(),gps:cur.meta.gps};blob=null;$('save').disabled=$('share').disabled=true;clearTimeout(deb);deb=setTimeout(async()=>{const c=cur;if(!c)return;await show();put(c)},300)}
+}
+$('f').addEventListener('input',changed);
+$('f').onsubmit=e=>e.preventDefault();
+
+// ---------- watermark ----------
+function wrap(g,t,w){
+  const out=[];let l='';
+  for(const part of t.split(/(\s+)/)){
+    if(g.measureText(l+part).width<=w){l+=part;continue}
+    if(l.trim())out.push(l.trim());
+    l='';
+    for(const ch of part.trimStart()){if(l&&g.measureText(l+ch).width>w){out.push(l);l=''}l+=ch}
+  }
+  if(l.trim())out.push(l.trim());
+  return out;
+}
+function stamp(g,W,H,m,t,old,phone){
+  const d=zd(t,m.tz);
+  const strip=m.style==='strip', u=Math.min(W,H*1.25)/100, pad=3*u, zh=m.lang==='zh';
+  const h=d.getUTCHours(), shift=m.shift!=='auto'?'':h>=6&&h<18?'06.00–18.00':'18.00–06.00';
+  const rows=['job','loc','gps','unit','shift','who','note'].map(k=>[k,k==='shift'?shift:m[k]]).filter(r=>r[1]);
+  const fs=2.9*u, lh=fs*1.36, bw=strip?W:Math.min(W-2*pad,66*u), x=strip?pad:pad+2.4*u, iw=strip?W-2*pad:bw-4.8*u;
+  g.textBaseline='alphabetic';g.textAlign='left';
+  const name=k=>LBL[k][0]+(zh?' '+LBL[k][1]:'');
+  g.font=`600 ${fs}px ${FONT}`;
+  const lw=Math.max(0,...rows.map(r=>g.measureText(name(r[0])).width))+2.2*u;
+  // Pita bawah lebar: isian dibagi dua kolom
+  const cols=strip&&W>H*1.1?2:1, cw=iw/cols-(cols>1?2*u:0);
+  const cells=rows.map(r=>[name(r[0]),wrap(g,r[1],cw-lw)]);
+  const col=[[],[]], ht=[0,0];
+  cells.forEach(c=>{const i=cols>1&&ht[1]<ht[0]?1:0;col[i].push(c);ht[i]+=c[1].length*lh});
+  g.font=`700 ${fs}px ${FONT}`;
+  const org=m.org?wrap(g,m.org,iw):[];
+  const src=old?'Foto dari galeri, waktu sesuai file':phone?'Jam dari HP, belum dicocokkan ke internet':'';
+  const big=9*u, dateH=lh*(zh?2:1), headH=big*.95+dateH;
+  const bh=2*u+headH+1.2*u+Math.max(...ht)+org.length*lh+(src?lh:0)+2.2*u;
+  const bx=strip?0:pad, by=strip?H-bh:H-pad-bh;
+  g.fillStyle='rgba(18,21,22,.72)';
+  g.beginPath();strip||!g.roundRect?g.rect(bx,by,bw,bh):g.roundRect(bx,by,bw,bh,1.6*u);g.fill();
+  g.fillStyle='#d9f02b';
+  strip?g.fillRect(0,by,W,.7*u):0;
+  let y=by+2*u+big*.8;
+  g.font=`700 ${big}px ${FONT}`;g.fillText(hm(d),x,y);
+  const tw=g.measureText(hm(d)).width;
+  g.font=`600 ${fs*1.15}px ${FONT}`;g.fillText(':'+p2(d.getUTCSeconds())+' '+tz(m.tz)[1],x+tw+.6*u,y);
+  g.fillStyle='#fff';y+=lh*1.05;
+  g.font=`600 ${fs}px ${FONT}`;g.fillText(day(d),x,y);
+  if(zh){y+=lh;g.fillText(day(d,'zh-CN'),x,y)}
+  y+=1.4*u;const y0=y;
+  col.forEach((c,i)=>{let yy=y0;const cx=x+i*(cw+4*u);c.forEach(([n,ls])=>{
+    g.fillStyle='#c5cbc2';g.font=`500 ${fs}px ${FONT}`;g.fillText(n,cx,yy+lh*.85);
+    g.fillStyle='#fff';g.font=`600 ${fs}px ${FONT}`;ls.forEach(t=>{yy+=lh;g.fillText(t,cx+lw,yy-lh*.15)})})});
+  y=y0+Math.max(...ht);
+  g.fillStyle='#d9f02b';g.font=`700 ${fs}px ${FONT}`;org.forEach(t=>{y+=lh;g.fillText(t,x,y-lh*.1)});
+  if(src){g.fillStyle='#ffc9a8';g.font=`500 ${fs*.9}px ${FONT}`;y+=lh;g.fillText(src,x,y-lh*.1)}
+}
+
+// ---------- gambar contoh: trailer memuat coil di jetty ----------
+const scene=document.createElement('canvas');scene.width=1200;scene.height=900;
+{const g=scene.getContext('2d'),R=(c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(x,y,w,h)},O=(c,x,y,r)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill()};
+ let s=g.createLinearGradient(0,0,0,430);s.addColorStop(0,'#5fa3cf');s.addColorStop(1,'#d5e7ea');g.fillStyle=s;g.fillRect(0,0,1200,430);
+ g.fillStyle='#7f9f9c';g.beginPath();g.moveTo(0,430);g.lineTo(0,330);g.quadraticCurveTo(220,240,430,340);g.quadraticCurveTo(700,260,900,350);g.quadraticCurveTo(1060,290,1200,340);g.lineTo(1200,430);g.fill();
+ R('#3f7f93',0,400,1200,60);R('#a9aca6',0,450,1200,450);R('#94978f',0,560,1200,340);
+ // gudang
+ R('#d8dcd8',0,210,330,260);R('#b9c0bd',330,250,60,220);g.fillStyle='#34628a';g.beginPath();g.moveTo(-10,215);g.lineTo(150,150);g.lineTo(345,215);g.lineTo(400,255);g.lineTo(330,215);g.fill();R('#4d5a61',70,300,170,170);
+ // trailer
+ g.fillStyle='rgba(30,35,35,.3)';g.beginPath();g.ellipse(700,572,440,20,0,0,7);g.fill();
+ R('#2b3135',320,478,610,30);
+ for(const x of[430,590,750]){O('#59646b',x,412,68);O('#8b98a0',x-6,406,60);O('#a9b6bd',x-8,404,46);O('#8b98a0',x-8,404,34);O('#333b40',x-8,404,20)}
+ g.fillStyle='#d9502b';g.beginPath();g.moveTo(930,520);g.lineTo(930,320);g.lineTo(1060,320);g.lineTo(1115,420);g.lineTo(1115,520);g.fill();R('#a93a1d',930,480,185,40);
+ g.fillStyle='#bfe0ea';g.beginPath();g.moveTo(985,340);g.lineTo(1048,340);g.lineTo(1088,415);g.lineTo(985,415);g.fill();R('#fff3b0',1098,450,17,22);
+ for(const x of[390,460,530,850,1040]){O('#1d2123',x,532,36);O('#8d969a',x,532,15)}
+}
+
+// ---------- tampilan ----------
+const cv=$('cv'), g=cv.getContext('2d');
+function tick(){
+  const n=Date.now()+skew,k=$('tz').value;$('clock').textContent=hms(zd(n,k))+' '+tz(k)[1]+(syncAt?'':' (jam HP)');
+  if(cur)return;
+  if(stream&&video.videoWidth){cv.width=video.videoWidth;cv.height=video.videoHeight;g.drawImage(video,0,0)}
+  else{cv.width=1200;cv.height=900;g.drawImage(scene,0,0)}
+  stamp(g,cv.width,cv.height,vals(),n,false,!syncAt);
+}
+let last=0;function loop(t){if(t-last>(stream?60:300)){last=t;tick()}requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+
+const load=b=>new Promise((ok,no)=>{const i=new Image(),u=URL.createObjectURL(b);i.onload=()=>{ok(i);setTimeout(()=>URL.revokeObjectURL(u),1e3)};i.onerror=()=>{URL.revokeObjectURL(u);no(Error('gambar'))};i.src=u});
+const toBlob=(c,q)=>new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(Error('blob')),'image/jpeg',q));
+function shrink(src,w,h,max){const k=Math.min(1,max/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(src,0,0,c.width,c.height);return c}
+async function render(it){
+  try{await Promise.all([500,600,700].map(w=>document.fonts.load(w+' 20px Barlow')))}catch{}
+  const i=await load(it.raw),c=shrink(i,i.naturalWidth,i.naturalHeight,MAX);
+  stamp(c.getContext('2d'),c.width,c.height,it.meta,it.time,it.old,it.phone);
+  return c;
+}
+async function show(){
+  const it=cur,my=++seq,c=await render(it),b=await toBlob(c,.9);
+  it.thumb=shrink(c,c.width,c.height,320).toDataURL('image/jpeg',.7);
+  if(my!==seq||cur!==it)return;
+  blob=b;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(b);
+  $('out').src=url;$('out').hidden=false;cv.hidden=true;$('save').disabled=$('share').disabled=false;
+}
+async function take(raw,time,old){
+  const synced=old||await sync();if(!old)time+=skew;
+  const meta={...vals(),gps:''};let miss=false;
+  if(gpsOn&&!old){say('Mengambil titik GPS…');try{meta.gps=await locate(15e3)}catch{miss=true}}
+  stop();rememberLoc(meta.loc);
+  cur={id:Date.now()+'-'+Math.random().toString(36).slice(2,6),raw,time,old,phone:!synced,meta};
+  blob=null;$('save').disabled=true;
+  const it=cur;await show();await put(it);
+  $('shoot').textContent='Ambil foto lagi';
+  say(miss?'Watermark tercetak tanpa GPS karena titik lokasi tidak didapat.':old?'Foto ini diambil lebih awal, jadi watermark memakai waktu dari file.':'Watermark sudah tercetak. Tekan Simpan, atau tahan fotonya untuk menyimpan.');
+}
+async function files(e,fromGallery){
+  const fs=[...e.target.files];e.target.value='';
+  for(const f of fs){
+    try{
+      say('Memproses foto…');
+      const now=Date.now(),lm=f.lastModified||now,old=fromGallery||now-lm>18e4;
+      const i=await load(f),c=shrink(i,i.naturalWidth,i.naturalHeight,MAX);
+      await take(await toBlob(c,.92),old?lm:Math.min(lm,now),old);
+    }catch{say('Foto tidak bisa dibaca. Coba format JPG atau PNG.',1)}
+  }
+}
+$('cam').onchange=e=>files(e,false);$('gal').onchange=e=>files(e,true);
+$('pick').onclick=()=>$('gal').click();
+$('shoot').onclick=async()=>{
+  if(!stream)return $('cam').click();
+  if(!video.videoWidth)return say('Kamera belum siap, coba sebentar lagi.');
+  const t=Date.now(),c=shrink(video,video.videoWidth,video.videoHeight,MAX);
+  try{await take(await toBlob(c,.92),t,false)}catch{say('Foto gagal diambil. Coba lagi.',1)}
+};
+
+// ---------- kamera live ----------
+function stop(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;$('live').textContent='Kamera live'}}
+$('live').onclick=async()=>{
+  if(stream){stop();say('Kamera live dimatikan.');return}
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1440}}});
+    video=document.createElement('video');video.playsInline=true;video.muted=true;video.srcObject=stream;await video.play();
+    cur=null;blob=null;$('out').hidden=true;cv.hidden=false;$('save').disabled=$('share').disabled=true;
+    $('live').textContent='Matikan kamera';$('shoot').textContent='Jepret';say('Kamera menyala. Jam di watermark berjalan langsung.');
+  }catch{stop();$('live').hidden=true;say('Kamera live tidak tersedia di sini. Pakai tombol Ambil foto.',1)}
+};
+addEventListener('pagehide',stop);
+sync();setInterval(sync,3e5);document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});addEventListener('online',sync);
+
+// ---------- GPS dan berbagi: hanya bila halaman dibuka di luar bingkai ----------
+let solo=false;try{solo=window.top===window}catch{}
+function locate(age){return new Promise((ok,no)=>navigator.geolocation.getCurrentPosition(p=>{const c=p.coords;gps=`${c.latitude.toFixed(6)}, ${c.longitude.toFixed(6)} (±${Math.round(c.accuracy)} m)`;ok(gps)},no,{enableHighAccuracy:true,timeout:12e3,maximumAge:age}))}
+function gpsUi(){$('gps').textContent=gpsOn?'GPS aktif, tekan untuk mematikan':'Aktifkan GPS';$('gps').setAttribute('aria-pressed',gpsOn);try{localStorage.setItem(KEY,JSON.stringify({...vals(),gps:'',gpsOn}))}catch{}}
+if(solo&&navigator.geolocation){
+  $('gps').hidden=false;gpsUi();
+  if(gpsOn)locate(6e4).catch(()=>{});
+  $('gps').onclick=async()=>{
+    if(gpsOn){gpsOn=false;gps='';gpsUi();say('GPS dimatikan.');return}
+    say('Mencari titik GPS…');
+    try{await locate(0);gpsOn=true;gpsUi();say('GPS aktif. Titik baru diambil setiap kali memotret.')}catch{say('GPS tidak didapat. Cek izin lokasi di HP.',1)}
+  };
+}else gpsOn=false;
+const fname=()=>{const d=zd(cur.time,cur.meta.tz),s=(cur.meta.loc||'Foto').replace(/[^\w]+/g,'-');return `${d.getUTCFullYear()}-${p2(d.getUTCMonth()+1)}-${p2(d.getUTCDate())}_${hms(d).replace(/:/g,'')}_${s}.jpg`};
+if(solo&&navigator.canShare){$('share').hidden=false;$('share').disabled=true;$('share').onclick=()=>navigator.share({files:[new File([blob],fname(),{type:'image/jpeg'})]}).catch(()=>{})}
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+$('save').onclick=async()=>{
+  if(!blob)return;
+  if(solo){const a=document.createElement('a');a.href=url;a.download=fname();a.click();say('Foto dikirim ke folder unduhan.')}
+  else say('Tahan fotonya, lalu pilih simpan gambar.');
+};
+
+// ---------- riwayat di perangkat ----------
+const req=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const store=m=>db.transaction('foto',m).objectStore('foto');
+async function put(it){
+  if(!items.includes(it))items.unshift(it);
+  const drop=items.splice(30);
+  try{if(db){await req(store('readwrite').put(it));for(const o of drop)await req(store('readwrite').delete(o.id))}}catch{}
+  list();
+}
+function list(){
+  $('empty').hidden=items.length>0;
+  $('grid').replaceChildren(...items.map(it=>{
+    const w=document.createElement('div'),b=document.createElement('button'),i=new Image(),s=document.createElement('span'),x=document.createElement('button'),d=zd(it.time,it.meta.tz);
+    w.className='it';i.src=it.thumb;i.alt='';s.textContent=`${d.getUTCDate()}/${d.getUTCMonth()+1} ${hm(d)}, ${it.meta.job||it.meta.loc||'Tanpa judul'}`;
+    b.append(i,s);b.onclick=async()=>{stop();cur=it;blob=null;$('save').disabled=true;fill(it.meta);try{await show();say('Foto dibuka. Ubah isian untuk memperbarui watermark.')}catch{say('Foto ini tidak bisa dibuka.',1)}scrollTo({top:0})};
+    x.className='del';x.textContent='Hapus';x.onclick=async()=>{
+      if(x.textContent==='Hapus'){x.textContent='Yakin hapus?';setTimeout(()=>x.textContent='Hapus',3e3);return}
+      items=items.filter(o=>o!==it);try{db&&await req(store('readwrite').delete(it.id))}catch{}
+      if(cur===it){cur=null;blob=null;$('out').hidden=true;cv.hidden=false;$('save').disabled=$('share').disabled=true;say('Foto dihapus.')}
+      list()};
+    w.append(b,x);return w}));
+}
+(async()=>{try{
+  const r=indexedDB.open('fotokerja',1);r.onupgradeneeded=()=>r.result.createObjectStore('foto',{keyPath:'id'});
+  db=await req(r);const old=await req(store('readonly').getAll());
+  items=[...items,...old.filter(o=>!items.some(i=>i.id===o.id))].sort((a,b)=>b.time-a.time);list();
+}catch{}})();
+}
+</script>
+</body>
+</html>
