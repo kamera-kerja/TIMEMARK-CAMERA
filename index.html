@@ -29,7 +29,7 @@ h1,h2{margin:0;font-weight:700;line-height:1.1}h2{font-size:22px}
 #clock{font-weight:700;font-size:20px;color:var(--vis);font-variant-numeric:tabular-nums}
 #gpsS{font-size:14px;color:var(--dim)}
 #stage{position:relative;background:#000;overflow:hidden}
-#rk{pointer-events:none;opacity:0}#stage video,#stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}#stage video{opacity:0;pointer-events:none}
+#stage #rk{pointer-events:none;visibility:hidden}body.rek #stage #rk{visibility:visible}#stage video,#stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}#stage video{opacity:0;pointer-events:none}
 #flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
 #flash.on{animation:fl .25s}@keyframes fl{from{opacity:.9}to{opacity:0}}
 #gate{position:absolute;inset:0;z-index:2;display:grid;place-content:center;justify-items:center;gap:16px;padding:24px;text-align:center;background:var(--bg)}
@@ -59,8 +59,8 @@ body.rek #toast{top:60px}
   <header class="top"><h1>Kamera Dokumentasi Kerja</h1><span id="clock"></span><span id="gpsS"></span></header>
   <main id="stage">
     <video id="vid" playsinline muted autoplay></video>
-    <canvas id="rk" aria-hidden="true"></canvas>
     <canvas id="wm" aria-hidden="true"></canvas>
+    <canvas id="rk" aria-hidden="true"></canvas>
     <div id="flash"></div>
     <button id="arah" aria-label="Putar arah watermark"><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 5h4"/></svg></button>
     <div id="gate"><img id="logo" alt="Logo PMMI" width="84" height="100" src="data:image/png;base64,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"><strong>Kamera Dokumentasi Kerja</strong><i id="muat"></i><p id="gateT" role="status">Menyalakan kamera…</p><button class="go" id="start" hidden>Nyalakan kamera</button></div>
@@ -277,6 +277,7 @@ function putar(g,W,H,r,balik){
 }
 
 // ---------- kamera ----------
+const UKUR={foto:{width:{ideal:2560},height:{ideal:1920}},video:{width:{ideal:1280},height:{ideal:960},frameRate:{ideal:30}}};
 let stream=null, face='environment', starting=false, busy=false, siap=false, tSiap;
 function gate(t,btn){$('gate').hidden=!t;$('gateT').textContent=t||'';$('start').hidden=!btn;$('muat').hidden=!!btn;$('start').textContent=btn||''}
 function stop(){rekStop();if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;vid.srcObject=null;$('shoot').disabled=$('bFlip').disabled=$('bTorch').disabled=true;$('bTorch').setAttribute('aria-pressed','false')}
@@ -284,7 +285,7 @@ async function start(){
   if(starting)return;starting=true;stop();gate('Menyalakan kamera…');
   try{
     if(!navigator.mediaDevices?.getUserMedia)throw{name:'NoApi'};
-    stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:face},width:{ideal:2560},height:{ideal:1920}}});
+    stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:face},...UKUR[mode]}});
     if(document.hidden){stop();wasOn=true;return}
     const tr=stream.getVideoTracks()[0];tr.onended=()=>{stop();if(document.hidden)wasOn=true;else gate('Kamera berhenti.','Nyalakan lagi')};
     siap=false;vid.srcObject=stream;await vid.play();
@@ -328,23 +329,25 @@ function tick(){
   $('clock').textContent=hms(zd(n,k))+' '+tz(k)[1]+(anchor?'':' (jam HP)');
   $('gpsS').textContent=!canGps?'':!gpsWant()?'GPS mati':freshPos()?'GPS siap':gpsErr?'GPS tidak didapat':'Mencari GPS…';
   const [w,h]=ukuran();if(!w)return;
+  const isi={...vals(),gps:gpsWant()?pos?.s||'Mencari…':''},q=rel(),kunciW=[w,h,q,Math.floor(n/1000),!anchor,logos.length,JSON.stringify(isi)].join();
+  if(kunciW===lapKey)return;lapKey=kunciW;
   lap.width=w;lap.height=h;
-  const q=rel(),t=q%180!==0;putar(lg,w,h,q);$('arah').firstElementChild.style.transform=`rotate(${q===270?-90:q}deg)`;
-  stamp(lg,t?h:w,t?w:h,{...vals(),gps:gpsWant()?pos?.s||'Mencari…':''},n,false,!anchor);
+  const t=q%180!==0;putar(lg,w,h,q);$('arah').firstElementChild.style.transform=`rotate(${q===270?-90:q}deg)`;
+  stamp(lg,t?h:w,t?w:h,isi,n,false,!anchor);
 }
 // Gambar kamera dan watermark dilukis di kanvas yang sama. Safari iPhone kadang salah
 // mengukur elemen video setelah kamera diputar, jadi elemen videonya tidak ditampilkan.
 const lap=document.createElement('canvas'), lg=lap.getContext('2d');
 function ukuran(){const W=vid.videoWidth,H=vid.videoHeight;if(!stream||!W||!H||vid.readyState<2)return [0,0];const s=Math.min(1,1280/Math.max(W,H));return [Math.round(W*s),Math.round(H*s)]}
-let akhir=0;
+let akhir=0, lapKey='';
 function lukis(t){
   requestAnimationFrame(lukis);
   if(t-akhir<30)return;akhir=t;
   const [w,h]=ukuran();if(!w)return;
   if(wm.width!==w||wm.height!==h){wm.width=w;wm.height=h}
   if(lap.width!==w||lap.height!==h)tick();
-  g.drawImage(vid,0,0,w,h);g.drawImage(lap,0,0);
-  if(rek)rekGambar(t);
+  // Safari hanya mengirim gambar ke perekam kalau kanvasnya benar-benar tampil di layar.
+  if(rek)rekGambar(w,h);else{g.drawImage(vid,0,0,w,h);g.drawImage(lap,0,0)}
   if(!siap){siap=true;clearTimeout(tSiap);gate('');$('shoot').disabled=busy;$('bFlip').disabled=false}
 }
 requestAnimationFrame(lukis);
@@ -389,6 +392,7 @@ function gantiMode(m){
   if(rek||busy)return;
   mode=m;document.body.classList.toggle('vid',m==='video');$('mFoto').setAttribute('aria-pressed',m==='foto');$('mVid').setAttribute('aria-pressed',m==='video');
   $('shoot').setAttribute('aria-label',m==='video'?'Mulai rekam':'Jepret');if(m==='foto')lepasMik();
+  stream?.getVideoTracks()[0].applyConstraints(UKUR[m]).catch(()=>{});
 }
 $('mFoto').onclick=()=>gantiMode('foto');
 $('mVid').onclick=()=>format?gantiMode('video'):say('Browser ini belum bisa merekam video. Perbarui iOS atau Chrome.');
@@ -398,25 +402,29 @@ async function rekMulai(){
   try{
     await Promise.all([siapMik(),gpsNow(),anchor||!navigator.onLine?0:sync()]);
     if(!stream||!siap||document.hidden)throw Error('kamera');
-    const q=rel(),t=q%180!==0,c=$('rk'),genap=n=>n-n%2;c.width=genap(t?wm.height:wm.width);c.height=genap(t?wm.width:wm.height);
-    const ada=mik&&$('suara').value==='on',m={q,x:c.getContext('2d'),bag:[],meta:{...vals(),gps:gpsWant()?pos?.s||'Tidak didapat':''},phone:!anchor,time:at(performance.now()),p:performance.now()};
-    rek=m;rekGambar();
-    const st=c.captureStream(30);if(ada)mik.getAudioTracks().forEach(a=>st.addTrack(a));
+    const [w,h]=ukuran(),q=rel(),t=q%180!==0,c=$('rk'),genap=n=>n-n%2;c.width=genap(t?h:w);c.height=genap(t?w:h);
+    // Kanvas rekaman selalu tegak; di layar diputar supaya tetap searah dengan kamera.
+    const S=$('stage'),sw=S.clientWidth,sh=S.clientHeight;
+    c.style.cssText=t?`inset:auto;width:${sh}px;height:${sw}px;left:${(sw-sh)/2}px;top:${(sh-sw)/2}px;transform:rotate(${q}deg)`:q?'transform:rotate(180deg)':'';
+    const ada=mik&&$('suara').value==='on',m={q,x:c.getContext('2d',{alpha:false}),bag:[],meta:{...vals(),gps:gpsWant()?pos?.s||'Tidak didapat':''},phone:!anchor};
+    rek=m;$('waktu').textContent='00:00 / '+mmss(BATAS);kunci(true);
+    await new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(ok))));
+    m.time=at(performance.now());m.p=performance.now();
+    const st=c.captureStream();if(ada)mik.getAudioTracks().forEach(a=>st.addTrack(a));
     m.r=new MediaRecorder(st,{mimeType:ada?format:format.replace(/,(mp4a[\w.]*|opus)/,''),videoBitsPerSecond:4e6,audioBitsPerSecond:96e3});
     m.r.ondataavailable=e=>e.data.size&&m.bag.push(e.data);
     m.r.onerror=()=>rekStop();m.r.onstop=()=>rekSelesai(m);
-    m.r.start(1000);m.p=performance.now();kunci(true);m.thumb=shrink(c,c.width,c.height,320).toDataURL('image/jpeg',.7);
+    m.r.start(1000);m.p=performance.now();m.thumb=shrink(c,c.width,c.height,320).toDataURL('image/jpeg',.7);
   }catch{rek=null;kunci(false);say('Rekaman gagal dimulai. Coba lagi.')}
   busy=false;$('shoot').disabled=!stream||!siap;
 }
-function rekGambar(){
-  const {x,q,p,r}=rek,c=x.canvas,t=q%180!==0,w=t?wm.height:wm.width,h=t?wm.width:wm.height,k=Math.min(c.width/w,c.height/h);
-  x.setTransform(1,0,0,1,0,0);x.fillStyle='#000';x.fillRect(0,0,c.width,c.height);
-  const o=q?tegakKe(q,w,h):wm;x.drawImage(o,(c.width-w*k)/2,(c.height-h*k)/2,w*k,h*k);
-  if(!r)return;const n=(performance.now()-p)/1000;$('waktu').textContent=mmss(n)+' / '+mmss(BATAS);if(n>=BATAS)rekStop();
+function rekGambar(w,h){
+  const {x,q,p,r}=rek,c=x.canvas,t=q%180!==0,k=Math.min(c.width/(t?h:w),c.height/(t?w:h)),dx=(c.width-(t?h:w)*k)/2,dy=(c.height-(t?w:h)*k)/2;
+  if(dx>1||dy>1){x.setTransform(1,0,0,1,0,0);x.fillStyle='#000';x.fillRect(0,0,c.width,c.height)}
+  if(q===90)x.setTransform(0,-k,k,0,dx,dy+w*k);else if(q===270)x.setTransform(0,k,-k,0,dx+h*k,dy);else if(q===180)x.setTransform(-k,0,0,-k,dx+w*k,dy+h*k);else x.setTransform(k,0,0,k,dx,dy);
+  x.drawImage(vid,0,0,w,h);x.drawImage(lap,0,0);
+  if(!r)return;const n=(performance.now()-p)/1000,tx=mmss(n)+' / '+mmss(BATAS);if($('waktu').textContent!==tx)$('waktu').textContent=tx;if(n>=BATAS)rekStop();
 }
-const miring=document.createElement('canvas');
-function tegakKe(q,w,h){if(miring.width!==w||miring.height!==h){miring.width=w;miring.height=h}const x=miring.getContext('2d');putar(x,wm.width,wm.height,q,true);x.drawImage(wm,0,0);return miring}
 function rekStop(){if(!rek?.r||rek.r.state==='inactive')return;rek.lama=(performance.now()-rek.p)/1000;rek.r.stop()}
 async function rekSelesai(m){
   rek=null;kunci(false);$('shoot').disabled=!stream||!siap;
