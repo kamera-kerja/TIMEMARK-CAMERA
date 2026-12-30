@@ -106,6 +106,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:p
 <form class="bd" id="f" autocomplete="off">
   <div><label for="who">Nama operator</label><input id="who" maxlength="50" placeholder="Nama lengkap"></div>
   <div><label for="job">Pekerjaan</label><input id="job" maxlength="120" placeholder="Muat coil"></div>
+  <div><label for="lokOto">Lokasi dari GPS</label><select id="lokOto"><option value="on">Otomatis</option><option value="off">Selalu ketik sendiri</option></select><p id="lokS" style="margin:6px 0 0"></p></div>
   <div><label for="loc">Lokasi</label><input id="loc" maxlength="120" placeholder="Nama lokasi"><div class="chips" id="locs"></div></div>
   <div><label for="unit">No. unit</label><input id="unit" maxlength="40"></div>
   <div><label for="note">Catatan</label><input id="note" maxlength="140"></div>
@@ -127,7 +128,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:p
 <div class="bd"><img id="big" alt="Foto dengan watermark"><video id="bigV" controls playsinline hidden></video><p id="vMsg" role="status"></p><div class="act"><button class="go" id="save">Simpan ke HP</button><button id="share" hidden>Bagikan</button><button id="del">Hapus</button></div></div></dialog>
 <script>
 {
-const $=i=>document.getElementById(i), F=['job','loc','unit','who','note','shift','style','gpsMode','auto','suara'], KEY='fotokerja.v1', MAX=2560;
+const $=i=>document.getElementById(i), F=['job','loc','unit','who','note','shift','style','gpsMode','auto','suara','lokOto'], KEY='fotokerja.v1', MAX=2560;
 const FONT='Barlow,system-ui,"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif';
 const LBL={job:['Pekerjaan','作业'],loc:['Lokasi','地点'],gps:['GPS','坐标'],unit:['Unit','车号'],shift:['Shift','班次'],who:['Operator','操作员'],note:['Catatan','备注']};
 const vid=$('vid'), wm=$('wm'), g=wm.getContext('2d'), IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -157,7 +158,7 @@ sync();setInterval(sync,3e5);addEventListener('online',sync);
 // ---------- GPS ----------
 let pos=null, watchId=null, gpsErr=false;
 const canGps=solo&&!!navigator.geolocation, gpsWant=()=>canGps&&$('gpsMode').value==='on';
-const gotPos=p=>{const c=p.coords;gpsErr=false;pos={p:performance.now(),s:`${c.latitude.toFixed(6)}, ${c.longitude.toFixed(6)} (±${Math.round(c.accuracy)} m)`}};
+const gotPos=p=>{const c=p.coords;gpsErr=false;pos={lat:c.latitude,lon:c.longitude,acc:c.accuracy,p:performance.now(),s:`${c.latitude.toFixed(6)}, ${c.longitude.toFixed(6)} (±${Math.round(c.accuracy)} m)`}};
 const freshPos=()=>pos&&performance.now()-pos.p<3e4;
 function gpsRun(){
   if(gpsWant()&&watchId===null)watchId=navigator.geolocation.watchPosition(gotPos,()=>{gpsErr=true},{enableHighAccuracy:true,maximumAge:5e3,timeout:2e4});
@@ -169,10 +170,17 @@ async function gpsNow(){
   return pos.s;
 }
 
+// ---------- area kerja ----------
+// Batas area [lintang, bujur]. Di dalam batas, lokasi di watermark terisi sendiri.
+const AREA=[{nama:'YLDC',batas:[[-2.845903,122.195263],[-2.845912,122.195378],[-2.846039,122.195595],[-2.846235,122.195902],[-2.846054,122.196077],[-2.845918,122.196227],[-2.845767,122.196348],[-2.845565,122.19661],[-2.845616,122.196755],[-2.845791,122.197056],[-2.845978,122.197237],[-2.846114,122.197282],[-2.84628,122.197131],[-2.846612,122.19689],[-2.846824,122.19677],[-2.847095,122.196589],[-2.847352,122.196438],[-2.847639,122.196288],[-2.848001,122.196077],[-2.848273,122.195926],[-2.848424,122.195806],[-2.848475,122.19567],[-2.848433,122.195534],[-2.848294,122.195263],[-2.848137,122.194992],[-2.847992,122.194691],[-2.84788,122.194359],[-2.84782,122.194299],[-2.847578,122.194299],[-2.847307,122.19454],[-2.84699,122.194706],[-2.846673,122.194841],[-2.846401,122.195022],[-2.846084,122.195203]]}];
+function dalam(a,o,b){let y=false;for(let i=0,j=b.length-1;i<b.length;j=i++){const [p,q]=b[i],[r,s]=b[j];if((q>o)!==(s>o)&&a<(r-p)*(o-q)/(s-q)+p)y=!y}return y}
+// Sinyal lebih kasar dari 100 m tidak dipakai, supaya nama lokasi tidak ditebak.
+function areaKini(umur=12e4){if(!gpsWant()||$('lokOto').value!=='on'||!pos||pos.acc>100||performance.now()-pos.p>umur)return '';return AREA.find(k=>dalam(pos.lat,pos.lon,k.batas))?.nama||''}
+
 // ---------- setting ----------
 let saved={}, locs=[];
 try{saved=JSON.parse(localStorage.getItem(KEY))||{};locs=JSON.parse(localStorage.getItem('fotokerja.lokasi'))||[]}catch{}
-const def={shift:'off',style:'panel',gpsMode:'on',auto:'on',suara:'on'};
+const def={shift:'off',style:'panel',gpsMode:'on',auto:'on',suara:'on',lokOto:'on'};
 F.forEach(k=>$(k).value=saved[k]??def[k]??'');
 $('autoBox').hidden=!solo;if(!canGps)$('gpsMode').disabled=true;
 function chips(){$('locs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.textContent===$('loc').value))}
@@ -327,9 +335,10 @@ $('logoF').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)
 function tick(){
   const n=at(performance.now()),k=TETAP.tz;
   $('clock').textContent=hms(zd(n,k))+' '+tz(k)[1]+(anchor?'':' (jam HP)');
+  const ar=areaKini(),ls=$('lokOto').value!=='on'?'Watermark memakai lokasi yang diketik di bawah.':ar?`Sekarang di ${ar}, terisi otomatis.`:'Di luar area yang dikenal atau GPS belum akurat. Watermark memakai lokasi yang diketik di bawah.';if($('lokS').textContent!==ls)$('lokS').textContent=ls;
   $('gpsS').textContent=!canGps?'':!gpsWant()?'GPS mati':freshPos()?'GPS siap':gpsErr?'GPS tidak didapat':'Mencari GPS…';
   const [w,h]=ukuran();if(!w)return;
-  const isi={...vals(),gps:gpsWant()?pos?.s||'Mencari…':''},q=rel(),kunciW=[w,h,q,Math.floor(n/1000),!anchor,logos.length,JSON.stringify(isi)].join();
+  const isi={...vals(),loc:areaKini()||$('loc').value.trim(),gps:gpsWant()?pos?.s||'Mencari…':''},q=rel(),kunciW=[w,h,q,Math.floor(n/1000),!anchor,logos.length,JSON.stringify(isi)].join();
   if(kunciW===lapKey)return;lapKey=kunciW;
   lap.width=w;lap.height=h;
   const t=q%180!==0;putar(lg,w,h,q);$('arah').firstElementChild.style.transform=`rotate(${q===270?-90:q}deg)`;
@@ -368,10 +377,10 @@ $('shoot').onclick=async()=>{
     const p=performance.now(),c=tegak(shrink(vid,vid.videoWidth,vid.videoHeight,MAX),rel()),meta=vals();
     $('flash').classList.remove('on');void $('flash').offsetWidth;$('flash').classList.add('on');
     const wall=Date.now(),[gps]=await Promise.all([gpsNow(),anchor||!navigator.onLine?0:sync(),fonts()]);
-    const phone=!anchor,time=phone?wall:at(p);meta.gps=gps;
+    const phone=!anchor,time=phone?wall:at(p);meta.gps=gps;meta.loc=areaKini(3e4)||meta.loc;
     stamp(c.getContext('2d'),c.width,c.height,meta,time,false,phone);
     const it={id:Date.now()+'-'+Math.random().toString(36).slice(2,6),time,meta,phone,blob:await toBlob(c,.92),thumb:shrink(c,c.width,c.height,320).toDataURL('image/jpeg',.7)};
-    rememberLoc(meta.loc);await selesai(it);
+    rememberLoc($('loc').value.trim());await selesai(it);
   }catch{say('Foto gagal diambil. Coba lagi.')}
   busy=false;$('shoot').disabled=!stream||!siap;
 };
@@ -406,7 +415,7 @@ async function rekMulai(){
     // Kanvas rekaman selalu tegak; di layar diputar supaya tetap searah dengan kamera.
     const S=$('stage'),sw=S.clientWidth,sh=S.clientHeight;
     c.style.cssText=t?`inset:auto;width:${sh}px;height:${sw}px;left:${(sw-sh)/2}px;top:${(sh-sw)/2}px;transform:rotate(${q}deg)`:q?'transform:rotate(180deg)':'';
-    const ada=mik&&$('suara').value==='on',m={q,x:c.getContext('2d',{alpha:false}),bag:[],meta:{...vals(),gps:gpsWant()?pos?.s||'Tidak didapat':''},phone:!anchor};
+    const ada=mik&&$('suara').value==='on',m={q,x:c.getContext('2d',{alpha:false}),bag:[],meta:{...vals(),loc:areaKini()||$('loc').value.trim(),gps:gpsWant()?pos?.s||'Tidak didapat':''},phone:!anchor};
     rek=m;$('waktu').textContent='00:00 / '+mmss(BATAS);kunci(true);
     await new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(ok))));
     m.time=at(performance.now());m.p=performance.now();
@@ -431,7 +440,7 @@ async function rekSelesai(m){
   const tipe=(m.r.mimeType||format).split(';')[0],b=new Blob(m.bag,{type:tipe});
   if(b.size<2000){say('Rekaman terlalu pendek, coba lagi.');return}
   const it={id:Date.now()+'-'+Math.random().toString(36).slice(2,6),time:m.time,meta:m.meta,phone:m.phone,video:true,lama:m.lama||0,blob:b,thumb:m.thumb};
-  rememberLoc(m.meta.loc);selesai(it);
+  rememberLoc($('loc').value.trim());selesai(it);
 }
 // Dipakai foto dan video: masuk riwayat, lalu simpan ke HP sesuai Setting.
 async function selesai(it){
