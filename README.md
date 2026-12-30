@@ -10,6 +10,7 @@ Aplikasi web untuk memotret pekerjaan dengan watermark jam, tanggal, lokasi, dan
 - Watermark dicetak saat menjepret dan tidak bisa diubah setelahnya.
 - Label watermark dua bahasa, Indonesia dan 中文.
 - Foto disimpan di perangkat pengguna dan tidak dikirim ke server.
+- Bisa merekam video sampai 3 menit dengan watermark yang ikut berjalan.
 - Bisa dipasang ke layar utama dan dibuka saat offline.
 
 ## Memasang di GitHub Pages
