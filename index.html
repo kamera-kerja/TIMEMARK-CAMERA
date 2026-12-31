@@ -27,6 +27,8 @@ h1,h2{margin:0;font-weight:700;line-height:1.1}h2{font-size:22px}
 .top{display:flex;flex-wrap:wrap;gap:0 16px;justify-content:space-between;align-items:baseline;padding:10px 16px}
 .top h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #clock{font-weight:700;font-size:20px;color:var(--vis);font-variant-numeric:tabular-nums}
+#bLok{flex:1 1 100%;min-height:44px;display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:6px;padding:8px 14px;text-align:left;font-size:15px}#bLok span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#bLok b{color:var(--vis);flex:none}
+#lokList{display:grid;gap:10px}#lokList button{text-align:left;font-size:17px}#lokList [aria-pressed=true]{background:var(--vis);color:#121415}
 #gpsS{font-size:14px;color:var(--dim)}
 #stage{position:relative;background:#000;overflow:hidden}
 #stage #rk{pointer-events:none;visibility:hidden}body.rek #stage #rk{visibility:visible}#stage video,#stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}#stage video{opacity:0;pointer-events:none}
@@ -51,12 +53,12 @@ body.vid #shoot{background:#e5382c;box-shadow:0 0 0 4px #fff}body.rek #shoot{bor
 body.rek #toast{top:60px}
 #shoot{width:76px;height:76px;padding:0;border-radius:50%;background:var(--vis);border:5px solid var(--bg);box-shadow:0 0 0 4px var(--vis)}
 #shoot:active{transform:scale(.93)}
-@media(orientation:landscape) and (max-height:560px){#app{grid-template:auto minmax(0,1fr)/minmax(0,1fr) 104px}.top{grid-column:1/-1;padding:4px 16px}.bar{grid-template:repeat(6,auto)/1fr;padding:0;align-content:space-evenly;height:100%}#seg{gap:0;margin:0}#seg button{padding:4px 7px;font-size:14px;min-height:40px}#shoot{width:54px;height:54px;min-height:0}body.rek #shoot{border-width:12px}.bar .b{min-height:0;gap:0}.bar svg,.bar .b img,.bar .b i{width:24px;height:24px}}
+@media(orientation:landscape) and (max-height:560px){#app{grid-template:auto minmax(0,1fr)/minmax(0,1fr) 104px}.top{grid-column:1/-1;padding:4px 16px;align-items:center}#bLok{flex:0 1 300px;order:1;margin:0;min-height:40px;padding:4px 12px}#gpsS{order:2}.bar{grid-template:repeat(6,auto)/1fr;padding:0;align-content:space-evenly;height:100%}#seg{gap:0;margin:0}#seg button{padding:4px 7px;font-size:14px;min-height:40px}#shoot{width:54px;height:54px;min-height:0}body.rek #shoot{border-width:12px}.bar .b{min-height:0;gap:0}.bar svg,.bar .b img,.bar .b i{width:24px;height:24px}}
 </style>
 </head>
 <body>
 <div id="app">
-  <header class="top"><h1>Kamera Dokumentasi Kerja</h1><span id="clock"></span><span id="gpsS"></span></header>
+  <header class="top"><h1>Kamera Dokumentasi Kerja</h1><span id="clock"></span><span id="gpsS"></span><button id="bLok"><span id="lokT"></span><b id="lokG">Ganti</b></button></header>
   <main id="stage">
     <video id="vid" playsinline muted autoplay></video>
     <canvas id="wm" aria-hidden="true"></canvas>
@@ -122,6 +124,8 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:p
   <p>Isian ini berlaku untuk foto dan video berikutnya. Hasil yang sudah diambil tidak bisa diubah.</p>
   <p id="off" hidden></p>
 </form></dialog>
+<dialog id="dLok" aria-labelledby="hLok"><div class="hd"><h2 id="hLok">Pilih lokasi</h2><button data-close>Tutup</button></div>
+<form class="bd" id="fLok" autocomplete="off"><p id="lokI"></p><div id="lokList"></div><div><label for="lokBaru">Lokasi lain</label><input id="lokBaru" maxlength="120" placeholder="Ketik nama lokasi"></div><button class="go">Pakai lokasi ini</button></form></dialog>
 <dialog id="dHist" aria-labelledby="hHist"><div class="hd"><h2 id="hHist">Hasil terakhir</h2><button data-close>Tutup</button></div>
 <div class="bd"><button class="go" id="all" hidden></button><p id="allS" role="status" hidden></p><p id="empty">Belum ada foto atau video.</p><div id="grid"></div><p>Aplikasi hanya menyimpan 30 hasil terakhir, termasuk paling banyak 5 video. Tidak ada yang dikirim ke server.</p></div></dialog>
 <dialog id="dView" aria-labelledby="hView"><div class="hd"><h2 id="hView">Hasil</h2><button data-close>Tutup</button></div>
@@ -158,7 +162,18 @@ sync();setInterval(sync,3e5);addEventListener('online',sync);
 // ---------- GPS ----------
 let pos=null, watchId=null, gpsErr=false;
 const canGps=solo&&!!navigator.geolocation, gpsWant=()=>canGps&&$('gpsMode').value==='on';
-const gotPos=p=>{const c=p.coords;gpsErr=false;pos={lat:c.latitude,lon:c.longitude,acc:c.accuracy,p:performance.now(),s:`${c.latitude.toFixed(6)}, ${c.longitude.toFixed(6)} (±${Math.round(c.accuracy)} m)`}};
+let lompat=0;
+function gotPos(p){
+  const c=p.coords,kini=performance.now();let umur=anchor?at(kini)-p.timestamp:0;if(!(umur>0&&umur<36e5))umur=0;
+  const b={lat:c.latitude,lon:c.longitude,acc:c.accuracy,p:kini-umur,s:`${c.latitude.toFixed(6)}, ${c.longitude.toFixed(6)} (±${Math.round(c.accuracy)} m)`};
+  gpsErr=false;
+  // Di bawah atap baja GPS bisa meloncat ratusan meter. Loncatan di atas 120 km/jam baru dipercaya setelah 3 kali terbaca.
+  if(pos&&b.p-pos.p<6e4){
+    const m=Math.hypot((b.lat-pos.lat)*110574,(b.lon-pos.lon)*111320*Math.cos(b.lat*Math.PI/180))-b.acc-pos.acc;
+    if(m>40&&m/Math.max(1,(b.p-pos.p)/1000)>33&&++lompat<3)return;
+  }
+  lompat=0;pos=b;
+}
 const freshPos=()=>pos&&performance.now()-pos.p<3e4;
 function gpsRun(){
   if(gpsWant()&&watchId===null)watchId=navigator.geolocation.watchPosition(gotPos,()=>{gpsErr=true},{enableHighAccuracy:true,maximumAge:5e3,timeout:2e4});
@@ -166,7 +181,9 @@ function gpsRun(){
 }
 async function gpsNow(){
   if(!gpsWant())return '';
-  if(!freshPos())try{gotPos(await new Promise((ok,no)=>navigator.geolocation.getCurrentPosition(ok,no,{enableHighAccuracy:true,timeout:6e3,maximumAge:1e4})))}catch{return 'Tidak didapat'}
+  if(!freshPos())try{gotPos(await new Promise((ok,no)=>navigator.geolocation.getCurrentPosition(ok,no,{enableHighAccuracy:true,timeout:6e3,maximumAge:1e4})))}catch{}
+  if(!pos)return 'Tidak didapat';
+  const mnt=Math.round((performance.now()-pos.p)/6e4);if(mnt>=1)return mnt>15?'Tidak didapat':pos.s+`, ${mnt} menit lalu`;
   return pos.s;
 }
 
@@ -194,6 +211,16 @@ $('f').onsubmit=e=>{e.preventDefault();$('dSet').close()};
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 $('bSet').onclick=()=>$('dSet').showModal();
 $('bHist').onclick=()=>$('dHist').showModal();
+
+// ---------- pilih lokasi dari layar kamera ----------
+$('bLok').onclick=()=>{
+  const ar=areaKini(),l=[...new Set([...AREA.map(k=>k.nama),...locs])];
+  $('lokI').textContent=ar?`GPS menunjukkan ${ar}, jadi itu yang dicetak. Pilihan di bawah dipakai kalau GPS keluar dari area.`:'GPS tidak menunjukkan area yang dikenal. Pilih lokasi yang benar.';
+  $('lokList').replaceChildren(...l.map(n=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.setAttribute('aria-pressed',n===$('loc').value.trim());b.onclick=()=>pakaiLok(n);return b}));
+  $('lokBaru').value='';$('dLok').showModal();
+};
+function pakaiLok(n){if(n){$('loc').value=n;rememberLoc(n);changed()}$('dLok').close();tick()}
+$('fLok').onsubmit=e=>{e.preventDefault();pakaiLok($('lokBaru').value.trim())};
 
 // ---------- watermark ----------
 function wrap(g,t,w){
@@ -335,7 +362,8 @@ $('logoF').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)
 function tick(){
   const n=at(performance.now()),k=TETAP.tz;
   $('clock').textContent=hms(zd(n,k))+' '+tz(k)[1]+(anchor?'':' (jam HP)');
-  const ar=areaKini(),ls=$('lokOto').value!=='on'?'Watermark memakai lokasi yang diketik di bawah.':ar?`Sekarang di ${ar}, terisi otomatis.`:'Di luar area yang dikenal atau GPS belum akurat. Watermark memakai lokasi yang diketik di bawah.';if($('lokS').textContent!==ls)$('lokS').textContent=ls;
+  const ar=areaKini(),lt='Lokasi: '+(ar?ar+' (GPS)':$('loc').value.trim()||'belum diisi');if($('lokT').textContent!==lt)$('lokT').textContent=lt;
+  const ls=$('lokOto').value!=='on'?'Watermark memakai lokasi yang diketik di bawah.':ar?`Sekarang di ${ar}, terisi otomatis.`:'Di luar area yang dikenal atau GPS belum akurat. Watermark memakai lokasi yang diketik di bawah.';if($('lokS').textContent!==ls)$('lokS').textContent=ls;
   $('gpsS').textContent=!canGps?'':!gpsWant()?'GPS mati':freshPos()?'GPS siap':gpsErr?'GPS tidak didapat':'Mencari GPS…';
   const [w,h]=ukuran();if(!w)return;
   const isi={...vals(),loc:areaKini()||$('loc').value.trim(),gps:gpsWant()?pos?.s||'Mencari…':''},q=rel(),kunciW=[w,h,q,Math.floor(n/1000),!anchor,logos.length,JSON.stringify(isi)].join();
@@ -405,7 +433,7 @@ function gantiMode(m){
 }
 $('mFoto').onclick=()=>gantiMode('foto');
 $('mVid').onclick=()=>format?gantiMode('video'):say('Browser ini belum bisa merekam video. Perbarui iOS atau Chrome.');
-function kunci(on){document.body.classList.toggle('rek',on);['bHist','bSet','mFoto','mVid'].forEach(i=>$(i).disabled=on);$('bFlip').disabled=on||!siap;$('waktu').hidden=!on;$('shoot').setAttribute('aria-label',on?'Berhenti rekam':mode==='video'?'Mulai rekam':'Jepret')}
+function kunci(on){document.body.classList.toggle('rek',on);['bHist','bSet','bLok','mFoto','mVid'].forEach(i=>$(i).disabled=on);$('bFlip').disabled=on||!siap;$('waktu').hidden=!on;$('shoot').setAttribute('aria-label',on?'Berhenti rekam':mode==='video'?'Mulai rekam':'Jepret')}
 async function rekMulai(){
   busy=true;$('shoot').disabled=true;$('album').hidden=true;tunda=null;
   try{
